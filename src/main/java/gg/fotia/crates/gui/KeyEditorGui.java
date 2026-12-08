@@ -151,7 +151,7 @@ public final class KeyEditorGui {
         lore.add("");
         lore.add("<!i><red>Shift+右键 <!i><gray>- 移除此宝箱");
 
-        return new ItemBuilder(crate.getBlockMaterial())
+        return new ItemBuilder(plugin.getCrateManager().blockIcon(crate))
                 .name(crate.getName())
                 .lore(lore)
                 .build();
@@ -215,7 +215,7 @@ public final class KeyEditorGui {
             if (key.getCrateIds().contains(crate.getId())) continue;
 
             int slot = contentSlots.get(slotIndex);
-            ItemStack crateItem = new ItemBuilder(crate.getBlockMaterial())
+            ItemStack crateItem = new ItemBuilder(plugin.getCrateManager().blockIcon(crate))
                     .name(crate.getName())
                     .lore(List.of(
                             "<!i><gray>ID: <!i><white>" + crate.getId(),
@@ -250,7 +250,7 @@ public final class KeyEditorGui {
         for (Crate crate : plugin.getCrateManager().getAllCrates()) {
             if (key.getCrateIds().contains(crate.getId())) continue;
             if (slotIndex >= contentSlots.size()) break;
-            inventory.setItem(contentSlots.get(slotIndex++), new ItemBuilder(crate.getBlockMaterial())
+            inventory.setItem(contentSlots.get(slotIndex++), new ItemBuilder(plugin.getCrateManager().blockIcon(crate))
                     .name(crate.getName())
                     .lore(List.of(
                             "<!i><gray>ID: <!i><white>" + crate.getId(),

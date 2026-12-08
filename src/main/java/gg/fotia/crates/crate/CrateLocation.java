@@ -12,6 +12,7 @@ public class CrateLocation {
     private final int y;
     private final int z;
     private final String crateId;
+    private final CraftEngineTarget target;
     private final float yaw; // 模型朝向
 
     public CrateLocation(String world, int x, int y, int z, String crateId) {
@@ -19,6 +20,11 @@ public class CrateLocation {
     }
 
     public CrateLocation(String world, int x, int y, int z, String crateId, float yaw) {
+        this(world, x, y, z, crateId, yaw, null);
+    }
+
+    public CrateLocation(String world, int x, int y, int z, String crateId, float yaw, CraftEngineTarget target) {
+        this.target = target;
         this.world = world;
         this.x = x;
         this.y = y;
@@ -32,14 +38,15 @@ public class CrateLocation {
     }
 
     public CrateLocation(Location location, String crateId, float yaw) {
-        this.world = location.getWorld().getName();
-        this.x = location.getBlockX();
-        this.y = location.getBlockY();
-        this.z = location.getBlockZ();
-        this.crateId = crateId;
-        this.yaw = yaw;
+        this(location, crateId, yaw, null);
     }
 
+    public CrateLocation(Location location, String crateId, float yaw, CraftEngineTarget target) {
+        this(location.getWorld().getName(), location.getBlockX(), location.getBlockY(), location.getBlockZ(),
+                crateId, yaw, target);
+    }
+
+    public CraftEngineTarget getTarget() { return target; }
     public String getWorld() { return world; }
     public int getX() { return x; }
     public int getY() { return y; }

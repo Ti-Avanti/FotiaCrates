@@ -60,6 +60,9 @@ public final class CraftEngineRewardSupport implements ExternalRewardItems, List
                     () -> refreshWhenReady(attempts - 1), 5L);
             return;
         }
+        plugin.getCraftEngine().closeAll();
         plugin.getCrateManager().reloadExternalRewardItems();
+        plugin.getModelEngineManager().reconcileLoadedModels(null);
+        plugin.getHologramManager().createAllHolograms();
     }
 }

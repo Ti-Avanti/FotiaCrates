@@ -74,7 +74,7 @@ public record PaidDrawMenu(int draws, Location source, int ownedKeys, Map<Curren
         Crate crate = holder.getCrate();
         var placed = source == null ? null : plugin.getCrateManager().getLocationAt(source);
         if (plugin.getCrateManager().getCrate(crate.getId()) != crate
-                || (source != null && (placed == null || !crate.getId().equals(placed.getCrateId())))) {
+                || (source != null && (!plugin.getCrateManager().matchesPlacedCrate(source, placed) || !crate.getId().equals(placed.getCrateId())))) {
             player.closeInventory();
             plugin.getLanguageManager().send(player, "payment-menu-changed");
             return true;
@@ -96,7 +96,7 @@ public record PaidDrawMenu(int draws, Location source, int ownedKeys, Map<Curren
             plugin.getLanguageManager().send(player, "player-data-loading");
             return true;
         }
-        int keys = shown.price().keyFallback() ? plugin.getKeyManager().getTotalKeysForCrate(player, crate.getId()) : 0;
+        int keys = shown.price().acceptsKeys() ? plugin.getKeyManager().getTotalKeysForCrate(player, crate.getId()) : 0;
         var current = CratePayment.quote(plugin, player, shown.price(), draws, keys);
         if (!shown.equals(current)) {
             plugin.getGuiManager().openPaidDraw(player, crate, draws, source, holder.getCurrentPage());

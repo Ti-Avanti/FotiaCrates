@@ -24,6 +24,11 @@ public final class CrateBlockInteraction {
         return plugin.getCrateManager().isLocationSet(location);
     }
 
+    public boolean isBlockCrate(Location location) {
+        var placed = plugin.getCrateManager().getLocationAt(location);
+        return placed != null && (placed.getTarget() == null || placed.getTarget().entityId() == null);
+    }
+
     public void interact(Player player, Location location, Action action) {
         CrateLocation crateLocation = plugin.getCrateManager().getLocationAt(location);
         if (crateLocation == null) {
@@ -38,6 +43,14 @@ public final class CrateBlockInteraction {
             return;
         }
 
+        if (action == Action.LEFT_CLICK_BLOCK && player.isSneaking()) {
+            plugin.getCrateManager().unbind(player, crate, location);
+            return;
+        }
+        if (!plugin.getCrateManager().matchesPlacedCrate(location, crateLocation)) {
+            plugin.getLanguageManager().send(player, "craftengine-block-mismatch");
+            return;
+        }
         if (action == Action.RIGHT_CLICK_BLOCK) {
             if (!crateOpenService.hasOpenPermission(player, crate)) {
                 plugin.getLanguageManager().send(player, "no-permission");
@@ -54,6 +67,10 @@ public final class CrateBlockInteraction {
                 plugin.getGuiManager().openPaidDraw(player, crate, draws, location, 0);
                 return;
             }
+            if (crateLocation.getTarget() != null) {
+                plugin.getGuiManager().openPlacedDraw(player, crate, location, 0);
+                return;
+            }
             if (player.isSneaking()) {
                 handleShiftRightOpen(player, crate, location);
                 return;
@@ -63,17 +80,16 @@ public final class CrateBlockInteraction {
         }
 
         if (action == Action.LEFT_CLICK_BLOCK) {
-            if (player.isSneaking()) {
-                removeCrate(player, crate, location);
-                return;
-            }
-
             if (!player.hasPermission("fotiacrates.preview")) {
                 plugin.getLanguageManager().send(player, "no-permission");
                 return;
             }
 
-            plugin.getGuiManager().openPreview(player, crate);
+            if (crateLocation.getTarget() != null) {
+                plugin.getGuiManager().openPlacedPreview(player, crate, location, 0);
+            } else {
+                plugin.getGuiManager().openPreview(player, crate);
+            }
         }
     }
 
@@ -131,23 +147,6 @@ public final class CrateBlockInteraction {
         }
 
         openMultiple(player, crate, amount, location);
-    }
-
-    private void removeCrate(Player player, Crate crate, Location location) {
-        if (!player.hasPermission("fotiacrates.admin.remove")) {
-            plugin.getLanguageManager().send(player, "no-permission");
-            return;
-        }
-
-        plugin.getCrateManager().removeLocationAsync(location, () -> {
-            plugin.getModelEngineManager().removeCrateModel(location);
-            plugin.getHologramManager().removeHologram(location);
-            if (player.isOnline()) plugin.getLanguageManager().send(player, "crate-removed",
-                    LanguageManager.placeholders("crate", crate.getName()));
-        }, exception -> {
-            plugin.getLogger().severe("Failed to remove crate location: " + exception.getMessage());
-            if (player.isOnline()) plugin.getLanguageManager().send(player, "crate-location-save-failed");
-        });
     }
 
     private void openMultiple(Player player, Crate crate, int amount, Location location) {

@@ -118,8 +118,7 @@ public class OpenCommand extends AbstractSubCommand {
         if (!plugin.getOpenSessionManager().tryBegin(playerUuid)) {
             return;
         }
-        Location crateLocation = plugin.getParticleManager().resolveCrateLocation(player, crate);
-        multiOpenService.open(player, crate, amount, crateLocation,
+        multiOpenService.open(player, crate, amount, null,
                 () -> plugin.getOpenSessionManager().finish(playerUuid));
     }
 

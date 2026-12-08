@@ -143,6 +143,7 @@ public class SQLiteDatabase implements Database {
                 )
             """);
 
+            CrateLocationSchema.upgrade(connection);
             // 为旧表添加yaw列（如果不存在）
             try {
                 stmt.executeUpdate("ALTER TABLE crate_locations ADD COLUMN yaw REAL DEFAULT 0");

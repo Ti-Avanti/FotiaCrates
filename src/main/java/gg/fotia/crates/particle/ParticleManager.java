@@ -194,7 +194,7 @@ public class ParticleManager {
             }
 
             Location blockLocation = crateLocation.toLocation(world);
-            if (isIdleSuppressed(blockLocation)) {
+            if (isIdleSuppressed(blockLocation) || !plugin.getCrateManager().matchesPlacedCrate(blockLocation, crateLocation)) {
                 continue;
             }
             Location origin = resolveOrigin(effect, null, blockLocation);

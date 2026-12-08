@@ -107,23 +107,35 @@ public class GuiManager {
         if (crate.getOpenPrices().isPaid()) {
             openPaidDraw(player, crate, 1, null, page);
         } else if (!futureMenus.preview(player, crate, page)) {
-            renderRewardMenu(player, crate, page, null);
+            renderRewardMenu(player, crate, page, null, null);
         }
+    }
+
+    public void openPlacedPreview(Player player, Crate crate, Location source, int page) {
+        if (!crate.isPreviewEnabled()) return;
+        openPlacedDraw(player, crate, source, page);
+    }
+
+    public void openPlacedDraw(Player player, Crate crate, Location source, int page) {
+        if (crate.getOpenPrices().isPaid()) openPaidDraw(player, crate, 1, source, page);
+        else renderRewardMenu(player, crate, page, null, source);
     }
 
     public void openPaidDraw(Player player, Crate crate, int draws, Location source, int page) {
         if (plugin.getOpenSessionManager().isActive(player.getUniqueId())) return;
         int count = Math.max(1, Math.min(draws, PaidDrawMenu.maximum(crate)));
-        renderRewardMenu(player, crate, page, PaidDrawMenu.create(plugin, player, crate, count, source));
+        renderRewardMenu(player, crate, page, PaidDrawMenu.create(plugin, player, crate, count, source), source);
     }
 
     public void openRewardPage(Player player, CrateGuiHolder holder, int page) {
         PaidDrawMenu paid = PaidDrawMenu.from(holder);
-        if (paid == null) openPreview(player, holder.getCrate(), page);
+        Location source = holder.getData("placed_source");
+        if (paid == null && source != null) openPlacedDraw(player, holder.getCrate(), source, page);
+        else if (paid == null) openPreview(player, holder.getCrate(), page);
         else openPaidDraw(player, holder.getCrate(), paid.draws(), paid.source(), page);
     }
 
-    private void renderRewardMenu(Player player, Crate crate, int page, PaidDrawMenu paid) {
+    private void renderRewardMenu(Player player, Crate crate, int page, PaidDrawMenu paid, Location source) {
         GuiConfig config = configManager.getGuiConfig(paid == null ? "preview" : PaidDrawMenu.CONFIG);
         if (config == null) {
             plugin.getLogger().warning("Preview GUI config not found!");
@@ -131,7 +143,8 @@ public class GuiManager {
         }
 
         List<Integer> contentSlots = config.getContentSlots();
-        boolean showRewards = paid == null || (crate.isPreviewEnabled() && player.hasPermission("fotiacrates.preview"));
+        boolean showRewards = (paid == null && source == null)
+                || (crate.isPreviewEnabled() && player.hasPermission("fotiacrates.preview"));
         List<Reward> rewards = showRewards ? RewardPreviewSorter.sort(crate.getRewards(), crate.getPreviewSortMode()) : List.of();
         Set<String> collectedRewardIds = crate.isUniqueDrawEnabled()
                 ? plugin.getAsyncPlayerDataManager().getCollectedRewardIds(
@@ -150,6 +163,7 @@ public class GuiManager {
                 .replace("{total_pages}", String.valueOf(totalPages));
 
         CrateGuiHolder holder = new CrateGuiHolder(GuiType.PREVIEW, crate);
+        if (source != null) holder.setData("placed_source", source);
         if (paid != null) {
             holder.setData(PaidDrawMenu.CONFIG, paid);
             holder.setData("paid_layout", config);
@@ -520,13 +534,27 @@ public class GuiManager {
         Map<String, String> placeholders = new HashMap<>();
         placeholders.put("{crate}", crate.getName());
         placeholders.put("{crate_id}", crate.getId());
-        placeholders.put("{block}", crate.getBlockMaterial().name());
+        placeholders.put("{block}", crate.getBlockDisplayId());
         placeholders.put("{animation_duration}", String.valueOf(crate.getAnimationDuration()));
 
         CrateGuiHolder holder = new CrateGuiHolder(GuiType.ADMIN_CRATE_EDIT, crate);
         holder.setData("edit_basic", true);
         Inventory inventory = renderer.createConfiguredInventory(guiId, holder, "<!i><dark_gray>基本设置", 27, placeholders);
         renderer.placeFixedItemsWithPlaceholders(inventory, config, player, crate, placeholders);
+        if (crate.getCraftEngine().configured()) {
+            config.getItems().forEach((slot, button) -> {
+                if (!"edit_block".equalsIgnoreCase(button.getAction()) || slot < 0 || slot >= inventory.getSize()) return;
+                ItemStack label = inventory.getItem(slot);
+                if (label == null || !label.hasItemMeta()) return;
+                ItemStack icon = plugin.getCrateManager().blockIcon(crate);
+                var meta = label.getItemMeta();
+                icon.editMeta(target -> {
+                    target.displayName(meta.displayName());
+                    target.lore(meta.lore());
+                });
+                inventory.setItem(slot, icon);
+            });
+        }
         player.openInventory(inventory);
         return true;
     }
@@ -1115,7 +1143,7 @@ public class GuiManager {
         lore.add("<!i><yellow>左键 <!i><gray>- 编辑抽奖箱");
         lore.add("<!i><yellow>右键 <!i><gray>- 预览奖励");
 
-        return new ItemBuilder(crate.getBlockMaterial())
+        return new ItemBuilder(plugin.getCrateManager().blockIcon(crate))
                 .name(crate.getName())
                 .lore(lore)
                 .build();
@@ -1169,8 +1197,7 @@ public class GuiManager {
 
         ItemStack displayItem = reward == null ? null : plugin.getEnchantmentSlots().preview(player, reward);
         if (displayItem == null || displayItem.getType().isAir()) {
-            Material material = crate != null ? crate.getBlockMaterial() : Material.CHEST;
-            displayItem = new ItemStack(material);
+            displayItem = crate != null ? plugin.getCrateManager().blockIcon(crate) : new ItemStack(Material.CHEST);
         }
 
         List<String> lore = new ArrayList<>();
@@ -2809,10 +2836,10 @@ public class GuiManager {
         inventory.setItem(11, name);
 
         // 编辑方块
-        ItemStack block = new ItemBuilder(crate.getBlockMaterial())
+        ItemStack block = new ItemBuilder(plugin.getCrateManager().blockIcon(crate))
                 .name("<!i><aqua>编辑方块")
                 .lore(List.of(
-                        "<!i><gray>当前: " + crate.getBlockMaterial().name(),
+                        "<!i><gray>当前: " + crate.getBlockDisplayId(),
                         "",
                         "<!i><yellow>手持方块点击设置"
                 ))

@@ -261,6 +261,23 @@ public final class AsyncPlayerDataManager {
         dirtyPlayers.add(playerId);
     }
 
+    // 点券确认前冻结本次抽取，避免退出或定时保存把未付款的抽取写入数据库。
+    private final Map<UUID, Runnable> awaitingPayment = new HashMap<>();
+
+    public boolean beginPayment(UUID playerId, Runnable cancel) {
+        if (!isReady(playerId) || !committingPlayers.add(playerId)) return false;
+        awaitingPayment.put(playerId, cancel);
+        return true;
+    }
+
+    public boolean finishPayment(UUID playerId, Runnable finish) {
+        if (awaitingPayment.remove(playerId) == null) return false;
+        committingPlayers.remove(playerId);
+        try { finish.run(); }
+        finally { if (!committingPlayers.contains(playerId)) finishFlushOrUnload(playerId); }
+        return true;
+    }
+
     public void commitNow(UUID playerId, Runnable onSuccess, Runnable onFailure) {
         commitNow(playerId, connection -> {
         }, onSuccess, onFailure);
@@ -404,6 +421,11 @@ public final class AsyncPlayerDataManager {
     }
 
     public boolean shutdown() {
+        for (UUID player : new HashSet<>(awaitingPayment.keySet())) {
+            Runnable cancel = awaitingPayment.remove(player);
+            committingPlayers.remove(player);
+            cancel.run();
+        }
         loadRetries.shutdown();
         if (flushTask != null) {
             flushTask.cancel();
@@ -926,7 +948,7 @@ public final class AsyncPlayerDataManager {
     }
 
     private void unloadIfOffline(UUID playerId) {
-        if (!isPlayerOnline(playerId)) {
+        if (!isPlayerOnline(playerId) && !committingPlayers.contains(playerId)) {
             cache.unload(playerId);
         }
     }

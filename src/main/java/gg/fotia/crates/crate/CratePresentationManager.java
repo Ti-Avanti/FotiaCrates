@@ -34,6 +34,7 @@ public final class CratePresentationManager {
         try {
             plugin.getParticleManager().playStage(ParticleStage.OPEN, player, crate, location);
             if (placedCrate && location != null) {
+                plugin.getCraftEngine().open(location, crate.getCraftEngine());
                 presentation.hidden = true;
                 plugin.getHologramManager().hideHologram(location);
                 if (crate.isModelEnabled() && plugin.getModelEngineManager().ensureCrateModel(crate, location)) {

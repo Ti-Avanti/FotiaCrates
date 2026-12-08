@@ -10,6 +10,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -30,6 +34,8 @@ public final class BlockListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent event) {
+        if (plugin.getCrateManager().getCrateIdFromItem(event.getItemInHand()) == null
+                && !plugin.getKeyManager().isPhysicalKey(event.getItemInHand())) return;
         if (plugin.getCustomBlockSupport().isCustomBlockItem(event.getItemInHand())) return;
         Location location = event.getBlock().getLocation();
         if (!placement.validate(event.getPlayer(), event.getItemInHand(), location)) {
@@ -47,17 +53,38 @@ public final class BlockListener implements Listener {
     // 自定义方块由其专用事件处理，避免原版事件先取消导致 ItemsAdder 无法派发交互。
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlayerInteract(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND || event.getClickedBlock() == null
-                || plugin.getCustomBlockSupport().isCustomBlock(event.getClickedBlock())) return;
+        if (event.getHand() != EquipmentSlot.HAND || event.getClickedBlock() == null) return;
         Location location = event.getClickedBlock().getLocation();
-        if (!interaction.isCrate(location)) return;
+        var placed = plugin.getCrateManager().getLocationAt(location);
+        if (placed == null || (placed.getTarget() != null && placed.getTarget().entityId() != null)
+                || plugin.getCustomBlockSupport().isCustomBlock(event.getClickedBlock())) return;
         event.setCancelled(true);
         interaction.interact(event.getPlayer(), location, event.getAction());
     }
 
+    @EventHandler(ignoreCancelled = true)
+    public void onExplosion(EntityExplodeEvent event) {
+        event.blockList().removeIf(block -> interaction.isBlockCrate(block.getLocation()));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onExplosion(BlockExplodeEvent event) {
+        event.blockList().removeIf(block -> interaction.isBlockCrate(block.getLocation()));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onExtend(BlockPistonExtendEvent event) {
+        if (event.getBlocks().stream().anyMatch(block -> interaction.isBlockCrate(block.getLocation()))) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onRetract(BlockPistonRetractEvent event) {
+        if (event.getBlocks().stream().anyMatch(block -> interaction.isBlockCrate(block.getLocation()))) event.setCancelled(true);
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onBlockBreak(BlockBreakEvent event) {
-        if (!interaction.isCrate(event.getBlock().getLocation())) return;
+        if (!interaction.isBlockCrate(event.getBlock().getLocation())) return;
         event.setCancelled(true);
         if (!plugin.getCustomBlockSupport().isCustomBlock(event.getBlock())) {
             plugin.getLanguageManager().send(event.getPlayer(), "crate-break-denied");

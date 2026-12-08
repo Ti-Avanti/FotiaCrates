@@ -16,11 +16,17 @@ public final class CrateBlockPlacement {
     }
 
     public boolean validate(Player player, ItemStack item, Location location) {
+        return validate(player, item, location, null);
+    }
+
+    public boolean validate(Player player, ItemStack item, Location location, CraftEngineTarget target) {
         if (plugin.getKeyManager().isPhysicalKey(item)) return false;
         String crateId = plugin.getCrateManager().getCrateIdFromItem(item);
         if (crateId == null) return true;
+        Crate crate = plugin.getCrateManager().getCrate(crateId);
         String failure = !player.hasPermission("fotiacrates.admin.place") ? "no-permission"
-                : plugin.getCrateManager().getCrate(crateId) == null ? "invalid-crate"
+                : crate == null ? "invalid-crate"
+                : !crate.getCraftEngine().accepts(target) ? "craftengine-block-mismatch"
                 : plugin.getCrateManager().isLocationSet(location) ? "already-crate-location" : null;
         if (failure == null) return true;
         plugin.getLanguageManager().send(player, failure);
@@ -28,6 +34,11 @@ public final class CrateBlockPlacement {
     }
 
     public void afterPlacement(Player player, ItemStack item, Location location, BooleanSupplier succeeded) {
+        afterPlacement(player, item, location, null, succeeded);
+    }
+
+    public void afterPlacement(Player player, ItemStack item, Location location, CraftEngineTarget target,
+                               BooleanSupplier succeeded) {
         String crateId = plugin.getCrateManager().getCrateIdFromItem(item);
         if (crateId == null) return;
         Location playerLocation = player.getLocation();
@@ -37,9 +48,8 @@ public final class CrateBlockPlacement {
             if (!location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)
                     || !succeeded.getAsBoolean() || plugin.getCrateManager().isLocationSet(location)) return;
             Crate crate = plugin.getCrateManager().getCrate(crateId);
-            if (crate == null) return;
-            CrateLocation placed = new CrateLocation(location.getWorld().getName(), location.getBlockX(),
-                    location.getBlockY(), location.getBlockZ(), crateId, crate.isModelEnabled() ? yaw : 0f);
+            if (crate == null || !crate.getCraftEngine().accepts(target)) return;
+            CrateLocation placed = new CrateLocation(location, crateId, crate.isModelEnabled() ? yaw : 0f, target);
             plugin.getCrateManager().addLocationAsync(placed, () -> {
                 if (plugin.getCrateManager().getLocationAt(location) != placed) return;
                 if (location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {

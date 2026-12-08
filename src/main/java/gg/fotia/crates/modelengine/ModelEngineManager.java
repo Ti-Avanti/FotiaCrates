@@ -207,7 +207,7 @@ public class ModelEngineManager {
         if (previousLocations != null) {
             for (CrateLocation previous : previousLocations) {
                 ModelPosition previousPosition = ModelPosition.of(previous);
-                if (currentPositions.contains(previousPosition)) {
+                if (previous.getTarget() != null || currentPositions.contains(previousPosition)) {
                     continue;
                 }
                 staleModelPositions.add(previousPosition);
@@ -261,6 +261,7 @@ public class ModelEngineManager {
             return;
         }
         for (CrateLocation crateLocation : locations) {
+            if (crateLocation.getTarget() != null) continue;
             ModelPosition position = ModelPosition.of(crateLocation);
             World world = plugin.getServer().getWorld(crateLocation.getWorld());
             if (world == null || !world.isChunkLoaded(Math.floorDiv(crateLocation.getX(), 16),
@@ -302,6 +303,10 @@ public class ModelEngineManager {
             return;
         }
         if (!plugin.getCustomBlockSupport().isReady()) return;
+        if (crateLocation.getTarget() != null) {
+            plugin.getCraftEngine().restore(location, crateLocation.getTarget(), crate.getCraftEngine());
+            return;
+        }
         if (usesCustomBlock(crate, location)) {
             removeAllProviderModels(location, false);
             modelIdentities.remove(positionOf(location));
@@ -377,7 +382,9 @@ public class ModelEngineManager {
     }
 
     private boolean usesCustomBlock(Crate crate, Location location) {
-        return plugin.getCustomBlockSupport().isCustomBlock(location.getBlock())
+        var placed = plugin.getCrateManager().getLocationAt(location);
+        return (placed != null && placed.getTarget() != null) || crate.getCraftEngine().configured()
+                || plugin.getCustomBlockSupport().isCustomBlock(location.getBlock())
                 || plugin.getCustomBlockSupport().isCustomBlockItem(crate.getBlockItemTemplate());
     }
 
@@ -463,7 +470,9 @@ public class ModelEngineManager {
 
     public void removeCrateModel(Location location) {
         Location blockLoc = location.getBlock().getLocation();
-        removeAllProviderModels(blockLoc, plugin.getCustomBlockSupport().isReady()
+        var placed = plugin.getCrateManager().getLocationAt(blockLoc);
+        removeAllProviderModels(blockLoc, (placed == null || placed.getTarget() == null)
+                && plugin.getCustomBlockSupport().isReady()
                 && !plugin.getCustomBlockSupport().isCustomBlock(blockLoc.getBlock()));
         modelIdentities.remove(positionOf(blockLoc));
     }
@@ -825,6 +834,11 @@ public class ModelEngineManager {
                     continue;
                 }
                 Location location = crateLocation.toLocation(world).getBlock().getLocation();
+                if (crateLocation.getTarget() != null || !plugin.getCustomBlockSupport().isReady()
+                        || plugin.getCustomBlockSupport().isCustomBlock(location.getBlock())) {
+                    locationsToCleanup.remove(location);
+                    continue;
+                }
                 locationsToCleanup.add(location);
                 Crate crate = plugin.getCrateManager().getCrate(crateLocation.getCrateId());
                 restoreMaterials.put(location, crate != null ? crate.getBlockMaterial() : Material.AIR);

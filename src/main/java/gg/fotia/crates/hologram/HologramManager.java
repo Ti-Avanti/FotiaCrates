@@ -131,7 +131,8 @@ public class HologramManager {
         Location location = crateLocation.toLocation(world);
         double radius = getViewRadius(crate);
         String key = getLocationKey(location);
-        if (!plugin.getCrateManager().isLocationSet(location) || hiddenLocations.containsKey(key) || location.distanceSquared(player.getLocation()) > radius * radius) return null;
+        if (hiddenLocations.containsKey(key) || location.distanceSquared(player.getLocation()) > radius * radius
+                || !plugin.getCrateManager().matchesPlacedCrate(location, crateLocation)) return null;
         updateOrCreatePlayerHologram(location, crate, player, keys::count);
         return key;
     }

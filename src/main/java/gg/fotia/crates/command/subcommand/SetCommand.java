@@ -4,7 +4,6 @@ import gg.fotia.crates.FotiaCrates;
 import gg.fotia.crates.lang.LanguageManager;
 import gg.fotia.crates.crate.Crate;
 import gg.fotia.crates.crate.CrateLocation;
-import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -37,14 +36,18 @@ public class SetCommand extends AbstractSubCommand {
             return;
         }
 
-        Block targetBlock = player.getTargetBlockExact(5);
-        if (targetBlock == null || targetBlock.getType().isAir()) {
+        var target = plugin.getCraftEngine().inSight(player);
+        if (target == null) {
             plugin.getLanguageManager().send(player, "no-block");
             return;
         }
 
-        var location = targetBlock.getLocation();
-        CrateLocation placed = new CrateLocation(location, crate.getId());
+        if (!crate.getCraftEngine().accepts(target.identity())) {
+            plugin.getLanguageManager().send(player, "craftengine-block-mismatch");
+            return;
+        }
+        var location = target.location();
+        CrateLocation placed = new CrateLocation(location, crate.getId(), 0f, target.identity());
         plugin.getCrateManager().addLocationAsync(placed, () -> {
             if (plugin.getCrateManager().getLocationAt(location) != placed) return;
             if (location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {

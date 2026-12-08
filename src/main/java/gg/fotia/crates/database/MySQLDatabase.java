@@ -151,6 +151,7 @@ public class MySQLDatabase implements Database {
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """);
 
+            CrateLocationSchema.upgrade(conn);
             // 为旧表添加yaw列（如果不存在）
             try {
                 stmt.executeUpdate("ALTER TABLE crate_locations ADD COLUMN yaw FLOAT DEFAULT 0");

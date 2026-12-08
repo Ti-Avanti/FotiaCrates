@@ -55,6 +55,11 @@ public class GiveCommand extends AbstractSubCommand {
         }
 
         ItemStack crateBlock = plugin.getCrateManager().createCrateBlockItem(crate, amount);
+        if (crateBlock == null) {
+            sendMessage(sender, "craftengine-block-unavailable",
+                    LanguageManager.placeholders("item", crate.getCraftEngine().itemId()));
+            return;
+        }
 
         // 尝试添加到玩家背包
         var leftover = target.getInventory().addItem(crateBlock);

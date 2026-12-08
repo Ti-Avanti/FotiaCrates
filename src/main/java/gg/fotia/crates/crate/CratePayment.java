@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Level;
 
@@ -16,6 +17,10 @@ import java.util.logging.Level;
 public final class CratePayment {
     public record Quote(CrateOpenPrices.Price price, int paidDraws, int keyDraws, int missingKeys, String failure) {
         public BigDecimal amount() { return price.total(paidDraws); }
+
+        int paidDrawsFor(int awarded) {
+            return price.keyFirst() ? Math.max(0, awarded - keyDraws) : Math.min(awarded, paidDraws);
+        }
 
         public void sendFailure(FotiaCrates plugin, Player player) {
             sendFailure(plugin, player, failure, paidDraws);
@@ -30,20 +35,25 @@ public final class CratePayment {
     }
 
     public static Quote quote(FotiaCrates plugin, Player player, CrateOpenPrices.Price price, int draws, int ownedKeys) {
+        int priorityKeys = price.keyFirst() ? Math.min(draws, ownedKeys) : 0;
+        int currencyDraws = draws - priorityKeys;
+        if (currencyDraws == 0) return new Quote(price, 0, priorityKeys, 0, null);
+
         try {
             Wallet wallet = wallet(plugin, player, price.currency());
+            if (price.keyFirst() || !price.keyFallback()) {
+                String failure = paymentFailure(wallet, price.total(currencyDraws));
+                return new Quote(price, currencyDraws, priorityKeys, 0, failure);
+            }
+
             int funded = 0;
             if (wallet != null) {
                 BigDecimal total = price.total(draws);
-                if (!wallet.supports(price.keyFallback() ? price.unit() : total)) {
+                if (!wallet.supports(price.unit())) {
                     return new Quote(price, draws, 0, 0, "payment-invalid-amount");
                 }
                 BigDecimal balance = wallet.balance().max(BigDecimal.ZERO);
                 funded = balance.compareTo(total) >= 0 ? draws : balance.divideToIntegralValue(price.unit()).intValueExact();
-            }
-            if (funded == draws) return new Quote(price, draws, 0, 0, null);
-            if (!price.keyFallback()) {
-                return new Quote(price, draws, 0, 0, wallet == null ? "payment-unavailable" : "payment-insufficient");
             }
             int keys = draws - funded;
             int missing = Math.max(0, keys - ownedKeys);
@@ -51,7 +61,7 @@ public final class CratePayment {
             return new Quote(price, funded, keys, missing, failure);
         } catch (RuntimeException | LinkageError exception) {
             plugin.getLogger().log(Level.WARNING, "Could not read " + price.currency().key() + " balance for " + player.getUniqueId(), exception);
-            return new Quote(price, draws, 0, 0, "payment-failed");
+            return new Quote(price, currencyDraws, priorityKeys, 0, "payment-failed");
         }
     }
 
@@ -70,15 +80,23 @@ public final class CratePayment {
         }
     }
 
+    static CompletableFuture<Debit> chargePoints(FotiaCrates plugin, UUID player, int amount) {
+        try {
+            return PointsAccount.charge(plugin, player, amount);
+        } catch (RuntimeException | LinkageError error) {
+            plugin.getLogger().log(Level.WARNING, "PlayerPoints payment unavailable", error);
+            return CompletableFuture.completedFuture(Debit.failed("payment-unavailable"));
+        }
+    }
+
     static Debit withdraw(FotiaCrates plugin, Player player, CrateOpenPrices.Price price, int draws) {
         BigDecimal total = price.total(draws);
         try {
             Wallet wallet = wallet(plugin, player, price.currency());
-            if (wallet == null) return Debit.failed("payment-unavailable");
-            if (!wallet.supports(total)) return Debit.failed("payment-invalid-amount");
-            if (wallet.balance().compareTo(total) < 0) return Debit.failed("payment-insufficient");
-            if (!wallet.take(total)) return Debit.failed("payment-failed");
-            return Debit.paid(() -> wallet.refund(total));
+            String failure = paymentFailure(wallet, total);
+            if (failure != null) return Debit.failed(failure);
+            if (!(wallet instanceof VaultAccount vault) || !vault.take(total)) return Debit.failed("payment-failed");
+            return Debit.paid(() -> vault.refund(total));
         } catch (RuntimeException | LinkageError exception) {
             plugin.getLogger().log(Level.WARNING, "Could not charge " + player.getUniqueId()
                     + " " + total.toPlainString() + " " + price.currency().key(), exception);
@@ -86,11 +104,15 @@ public final class CratePayment {
         }
     }
 
+    private static String paymentFailure(Wallet wallet, BigDecimal total) {
+        if (wallet == null) return "payment-unavailable";
+        if (!wallet.supports(total)) return "payment-invalid-amount";
+        return wallet.balance().compareTo(total) < 0 ? "payment-insufficient" : null;
+    }
+
     private interface Wallet {
         BigDecimal balance();
         boolean supports(BigDecimal total);
-        boolean take(BigDecimal total);
-        boolean refund(BigDecimal total);
     }
 
     private static Wallet wallet(FotiaCrates plugin, Player player, CrateOpenPrices.Currency currency) {
@@ -127,9 +149,41 @@ public final class CratePayment {
             return new PointsAccount(PlayerPoints.getInstance().getAPI(), playerId);
         }
 
-        public BigDecimal balance() { return BigDecimal.valueOf(points.look(playerId)); }
+        private static boolean usesFotiaOrders() {
+            return PlayerPoints.getInstance().getDescription().getVersion().contains("-fotia");
+        }
+
+        public BigDecimal balance() {
+            int available = usesFotiaOrders() ? points.available(playerId, "FotiaCrates") : points.look(playerId);
+            return BigDecimal.valueOf(available);
+        }
         public boolean supports(BigDecimal total) { return total.compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) <= 0; }
-        public boolean take(BigDecimal total) { return points.take(playerId, total.intValueExact()); }
-        public boolean refund(BigDecimal total) { return points.give(playerId, total.intValueExact()); }
+        static CompletableFuture<Debit> charge(FotiaCrates plugin, UUID player, int amount) {
+            var api = PlayerPoints.getInstance().getAPI();
+            if (usesFotiaOrders()) return FotiaOrders.charge(plugin, api, player, amount);
+            if (api.look(player) < amount) return CompletableFuture.completedFuture(Debit.failed("payment-insufficient"));
+            if (!api.take(player, amount)) return CompletableFuture.completedFuture(Debit.failed("payment-failed"));
+            return CompletableFuture.completedFuture(Debit.paid(() -> api.give(player, amount)));
+        }
+    }
+
+    // 订单回执类型仅存在于 Fotia 版，单独加载，避免标准版在链接时缺少该类型。
+    private static final class FotiaOrders {
+        static CompletableFuture<Debit> charge(FotiaCrates plugin, PlayerPointsAPI api, UUID player, int amount) {
+            UUID order = UUID.randomUUID();
+            return api.spendAsync(player, order, amount, "Crate", "FotiaCrates", true).handle((receipt, error) -> {
+                if (error != null) {
+                    if ("insufficient".equals(error.getMessage())) return Debit.failed("payment-insufficient");
+                    plugin.getLogger().log(Level.WARNING, "Crate payment failed " + order, error);
+                    return Debit.failed("payment-failed");
+                }
+                return Debit.paid(() -> {
+                    api.refundSpendAsync(player, order, amount, "FotiaCrates").whenComplete((refund, failure) -> {
+                        if (failure != null) plugin.getLogger().log(Level.SEVERE, "Crate refund failed " + order, failure);
+                    });
+                    return true;
+                });
+            });
+        }
     }
 }

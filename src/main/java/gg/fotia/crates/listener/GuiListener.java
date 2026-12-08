@@ -131,7 +131,7 @@ public class GuiListener implements Listener {
                 if (paid != null && paid.click(plugin, player, holder, guiItem.getAction().toLowerCase(Locale.ROOT),
                         event.getClick(), crateOpenService, multiOpenService)) return;
                 if ("open_crate".equalsIgnoreCase(guiItem.getAction())) {
-                    handlePreviewOpenClick(event, player, holder.getCrate());
+                    handlePreviewOpenClick(event, player, holder.getCrate(), holder.getData("placed_source"));
                     return;
                 }
                 handleAction(player, guiItem.getAction(), guiItem.getActionValue(), holder);
@@ -139,7 +139,7 @@ public class GuiListener implements Listener {
         }
     }
 
-    private void handlePreviewOpenClick(InventoryClickEvent event, Player player, Crate crate) {
+    private void handlePreviewOpenClick(InventoryClickEvent event, Player player, Crate crate, Location source) {
         if (crate == null) {
             return;
         }
@@ -151,11 +151,19 @@ public class GuiListener implements Listener {
             amount = MultiOpenAmount.forPreviewRightClick(crate.isMultiOpenEnabled(), crate.getMultiOpenMax(), keys);
         }
 
+        if (source != null) {
+            var placed = plugin.getCrateManager().getLocationAt(source);
+            if (!plugin.getCrateManager().matchesPlacedCrate(source, placed) || !crate.getId().equals(placed.getCrateId())
+                    || plugin.getCrateManager().getCrate(crate.getId()) != crate) {
+                plugin.getLanguageManager().send(player, "payment-menu-changed");
+                return;
+            }
+        }
         if (amount > 1) {
-            openMultiple(player, crate, amount);
+            openMultiple(player, crate, amount, source);
             return;
         }
-        openCrate(player, crate);
+        openCrate(player, crate, source);
     }
 
     private void handleAdminClick(InventoryClickEvent event, Player player, CrateGuiHolder holder) {
@@ -560,7 +568,10 @@ public class GuiListener implements Listener {
                 plugin.getLanguageManager().send(player, "admin-hold-block");
                 return;
             }
-            plugin.getCrateManager().updateCrateBlockItem(crate.getId(), item);
+            if (!plugin.getCrateManager().updateCrateBlockItem(crate.getId(), item)) {
+                plugin.getLanguageManager().send(player, "admin-block-update-failed");
+                return;
+            }
             plugin.getLanguageManager().send(player, "admin-block-updated");
             plugin.getGuiManager().openBasicEditGui(player, plugin.getCrateManager().getCrate(crate.getId()));
             return;
@@ -1910,7 +1921,7 @@ public class GuiListener implements Listener {
             case "open_crate" -> {
                 if (holder.getCrate() != null) {
                     player.closeInventory();
-                    openCrate(player, holder.getCrate());
+                    openCrate(player, holder.getCrate(), null);
                 }
             }
             case "open_history" -> {
@@ -2063,7 +2074,7 @@ public class GuiListener implements Listener {
         return holder.getData("history_return_context", HistoryReturnContext.close());
     }
 
-    private void openCrate(Player player, Crate crate) {
+    private void openCrate(Player player, Crate crate, Location source) {
         UUID playerUuid = player.getUniqueId();
         if (plugin.getOpenSessionManager().isActive(playerUuid)) {
             return;
@@ -2097,15 +2108,15 @@ public class GuiListener implements Listener {
         String publicName = gg.fotia.basictool.bridge.PaperNickBridge.name("FotiaCrates", player);
         crateOpenService.commitOpen(player, openAttempt, () -> {
             RewardResult result = openAttempt.rewardResult();
-            Location location = plugin.getParticleManager().resolveCrateLocation(player, crate);
+            Location location = source != null ? source : plugin.getParticleManager().resolveCrateLocation(player, crate);
             Runnable delivery = () -> crateOpenService.deliverRewardSafely(playerUuid, publicName, crate,
                     result, location, () -> plugin.getOpenSessionManager().finish(playerUuid));
             plugin.getCratePresentationManager().play(playerUuid, crate, List.of(result.getDisplayReward()),
-                    location, false, true, delivery);
+                    location, source != null, true, delivery);
         }, () -> plugin.getOpenSessionManager().finish(playerUuid));
     }
 
-    private void openMultiple(Player player, Crate crate, int amount) {
+    private void openMultiple(Player player, Crate crate, int amount, Location source) {
         UUID playerUuid = player.getUniqueId();
         if (plugin.getOpenSessionManager().isActive(playerUuid)) {
             return;
@@ -2135,8 +2146,7 @@ public class GuiListener implements Listener {
             return;
         }
 
-        Location crateLocation = plugin.getParticleManager().resolveCrateLocation(player, crate);
-        multiOpenService.open(player, crate, amount, crateLocation,
+        multiOpenService.open(player, crate, amount, source,
                 () -> plugin.getOpenSessionManager().finish(playerUuid));
     }
 

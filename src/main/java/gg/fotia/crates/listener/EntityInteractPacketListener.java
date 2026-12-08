@@ -147,7 +147,7 @@ public class EntityInteractPacketListener {
         for (CrateLocation crateLocation : plugin.getCrateManager().getNearbyCrateLocations(
                 player.getWorld().getName(), playerLoc.getBlockX(), playerLoc.getBlockZ(), 10.0)) {
             Crate crate = plugin.getCrateManager().getCrate(crateLocation.getCrateId());
-            if (crate != null && crate.isModelEnabled()) {
+            if (crate != null && crateLocation.getTarget() == null && crate.isModelEnabled()) {
                 return true;
             }
         }
@@ -167,7 +167,7 @@ public class EntityInteractPacketListener {
         for (var crateLocation : plugin.getCrateManager().getNearbyCrateLocations(
                 player.getWorld().getName(), eyeLoc.getBlockX(), eyeLoc.getBlockZ(), 6.0)) {
             Crate crate = plugin.getCrateManager().getCrate(crateLocation.getCrateId());
-            if (crate == null || !crate.isModelEnabled()) continue;
+            if (crate == null || crateLocation.getTarget() != null || !crate.isModelEnabled()) continue;
 
             Location crateLoc = crateLocation.toLocation(player.getWorld());
             if (crateLoc == null) continue;
@@ -208,7 +208,7 @@ public class EntityInteractPacketListener {
                     CrateLocation crateLocation = plugin.getCrateManager().getLocationAt(testLoc);
                     if (crateLocation != null) {
                         Crate crate = plugin.getCrateManager().getCrate(crateLocation.getCrateId());
-                        if (crate != null && crate.isModelEnabled()) {
+                        if (crate != null && crateLocation.getTarget() == null && crate.isModelEnabled()) {
                             return crateLocation;
                         }
                     }

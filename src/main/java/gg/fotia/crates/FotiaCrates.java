@@ -7,6 +7,9 @@ import gg.fotia.crates.crate.CrateManager;
 import gg.fotia.crates.crate.CrateBlockInteraction;
 import gg.fotia.crates.crate.CrateBlockPlacement;
 import gg.fotia.crates.hook.CustomBlockSupport;
+import gg.fotia.crates.hook.CraftEngineAccess;
+import gg.fotia.crates.hook.CraftEngineBlockSupport;
+import gg.fotia.crates.hook.CraftEngineListener;
 import gg.fotia.crates.hook.EnchantmentSlotsHook;
 import gg.fotia.crates.hook.ItemsAdderBlockSupport;
 import gg.fotia.crates.crate.CratePresentationManager;
@@ -63,6 +66,9 @@ public class FotiaCrates extends JavaPlugin {
     private Economy economy;
     private CustomBlockSupport customBlockSupport = CustomBlockSupport.NONE;
 
+    private CraftEngineAccess craftEngine = CraftEngineAccess.NONE;
+    public CraftEngineAccess getCraftEngine() { return craftEngine; }
+
     public CustomBlockSupport getCustomBlockSupport() { return customBlockSupport; }
 
     @Override
@@ -90,6 +96,9 @@ public class FotiaCrates extends JavaPlugin {
         // 初始化管理器
         keyManager = new KeyManager(this);
         keyDistributionManager = new KeyDistributionManager(this);
+        if (getServer().getPluginManager().isPluginEnabled("CraftEngine")) {
+            craftEngine = new CraftEngineBlockSupport(this);
+        }
         crateManager = new CrateManager(this);
         guiManager = new GuiManager(this);
         historyManager = new HistoryManager(this);
@@ -148,6 +157,10 @@ public class FotiaCrates extends JavaPlugin {
             customBlockSupport = itemsAdder;
             getLogger().info("ItemsAdder custom block support enabled.");
         }
+        if (craftEngine != CraftEngineAccess.NONE) {
+            getServer().getPluginManager().registerEvents(new CraftEngineListener(this, blockInteraction, blockPlacement), this);
+            customBlockSupport = CustomBlockSupport.combine(customBlockSupport, craftEngine);
+        }
         getServer().getPluginManager().registerEvents(new BlockListener(this, blockInteraction, blockPlacement), this);
         getServer().getPluginManager().registerEvents(new GuiListener(this), this);
         getServer().getPluginManager().registerEvents(new ModelLifecycleListener(this), this);
@@ -168,6 +181,7 @@ public class FotiaCrates extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        craftEngine.closeAll();
         if (enchantmentSlots != null) enchantmentSlots.close();
         if (keyNetwork != null) keyNetwork.close();
         if (rewardSettlementCoordinator != null) rewardSettlementCoordinator.beginShutdown();
@@ -244,6 +258,7 @@ public class FotiaCrates extends JavaPlugin {
     }
 
     public void reload() {
+        craftEngine.closeAll();
         var previousLocations = crateManager.getCrateLocations();
         configManager.loadConfigs();
         languageManager.reload();

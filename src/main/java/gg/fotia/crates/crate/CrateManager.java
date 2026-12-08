@@ -1,6 +1,8 @@
 package gg.fotia.crates.crate;
 
 import gg.fotia.crates.FotiaCrates;
+import gg.fotia.crates.lang.LanguageManager;
+import org.bukkit.entity.Player;
 import gg.fotia.crates.hook.CraftEngineRewardSupport;
 import gg.fotia.crates.reward.config.ExternalRewardItems;
 import gg.fotia.crates.reward.config.RewardItemParser;
@@ -312,7 +314,7 @@ public class CrateManager {
                 winSound, winVolume, winPitch,
                 pityEnabled, pityTiers, resetPityOnEarlyQualifyingReward,
                 multiOpenEnabled, multiOpenMax, multiOpenAnimationEnabled,
-                uniqueDrawSettings, permission, CrateOpenPrices.read(config),
+                uniqueDrawSettings, permission, CrateOpenPrices.read(config), CraftEngineSettings.read(config),
                 plugin.getConfigManager().getRarityIds());
     }
 
@@ -558,7 +560,8 @@ public class CrateManager {
                 int z = rs.getInt("z");
                 String crateId = rs.getString("crate_id");
                 float yaw = rs.getFloat("yaw");
-                crateLocations.put(new CrateLocation(world, x, y, z, crateId, yaw));
+                CraftEngineTarget target = CraftEngineTarget.read(rs.getString("ce_id"), rs.getString("ce_entity"));
+                crateLocations.put(new CrateLocation(world, x, y, z, crateId, yaw, target));
             }
 
             plugin.getLogger().info("Loaded " + crateLocations.size() + " crate locations.");
@@ -596,8 +599,8 @@ public class CrateManager {
 
     private String locationUpsertSql() {
         return plugin.getConfigManager().getDatabaseType().equalsIgnoreCase("mysql")
-                ? "INSERT INTO crate_locations (world, x, y, z, crate_id, yaw) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE crate_id = VALUES(crate_id), yaw = VALUES(yaw)"
-                : "INSERT OR REPLACE INTO crate_locations (world, x, y, z, crate_id, yaw) VALUES (?, ?, ?, ?, ?, ?)";
+                ? "INSERT INTO crate_locations (world, x, y, z, crate_id, yaw, ce_id, ce_entity) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE crate_id = VALUES(crate_id), yaw = VALUES(yaw), ce_id = VALUES(ce_id), ce_entity = VALUES(ce_entity)"
+                : "INSERT OR REPLACE INTO crate_locations (world, x, y, z, crate_id, yaw, ce_id, ce_entity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     }
 
     private void saveLocation(CrateLocation location, String sql) throws SQLException {
@@ -609,6 +612,9 @@ public class CrateManager {
             stmt.setInt(4, location.getZ());
             stmt.setString(5, location.getCrateId());
             stmt.setFloat(6, location.getYaw());
+            CraftEngineTarget target = location.getTarget();
+            stmt.setString(7, target == null ? null : target.id());
+            stmt.setString(8, target == null || target.entityId() == null ? null : target.entityId().toString());
             stmt.executeUpdate();
         }
     }
@@ -655,6 +661,15 @@ public class CrateManager {
                 location.getBlockY(), location.getBlockZ());
     }
 
+    public boolean matchesPlacedCrate(Location location, CrateLocation placed) {
+        if (placed == null || location.getWorld() == null
+                || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) return false;
+        if (placed.getTarget() == null) return true;
+        Crate crate = getCrate(placed.getCrateId());
+        return crate != null && crate.getCraftEngine().accepts(placed.getTarget())
+                && plugin.getCraftEngine().matches(location, placed.getTarget());
+    }
+
     public boolean isLocationSet(Location location) {
         return getLocationAt(location) != null;
     }
@@ -694,6 +709,26 @@ public class CrateManager {
         return getCrate(crateLocation.getCrateId());
     }
 
+    public void unbind(Player player, Crate crate, Location location) {
+        if (!player.hasPermission("fotiacrates.admin.remove")) {
+            plugin.getLanguageManager().send(player, "no-permission");
+            return;
+        }
+
+        var placed = getLocationAt(location);
+        if (placed == null) return;
+        removeLocationAsync(location, () -> {
+            plugin.getCraftEngine().close(location);
+            if (placed.getTarget() == null) plugin.getModelEngineManager().removeCrateModel(location);
+            plugin.getHologramManager().removeHologram(location);
+            if (player.isOnline()) plugin.getLanguageManager().send(player, "crate-removed",
+                    LanguageManager.placeholders("crate", crate.getName()));
+        }, exception -> {
+            plugin.getLogger().severe("Failed to remove crate location: " + exception.getMessage());
+            if (player.isOnline()) plugin.getLanguageManager().send(player, "crate-location-save-failed");
+        });
+    }
+
     public void removeCrateLocation(Location location) {
         removeLocation(location);
     }
@@ -704,9 +739,24 @@ public class CrateManager {
      * @param amount 数量
      * @return 带有PDC标记的宝箱方块物品
      */
+    private ItemStack blockItem(Crate crate) {
+        CraftEngineSettings settings = crate.getCraftEngine();
+        ItemStack template = crate.getBlockItemTemplate();
+        if (!settings.configured()) return CrateBlockItemTemplate.createBase(template, crate.getBlockMaterial());
+        ItemStack registered = plugin.getCraftEngine().build(settings);
+        if (registered == null || registered.getType().isAir()) return null;
+        var stored = plugin.getCraftEngine().identify(template);
+        return stored != null && settings.itemId().equals(stored.itemId()) ? template : registered;
+    }
+
+    public ItemStack blockIcon(Crate crate) {
+        ItemStack item = blockItem(crate);
+        return item == null ? new ItemStack(Material.BARRIER) : item;
+    }
+
     public ItemStack createCrateBlockItem(Crate crate, int amount) {
-        ItemStack baseItem = CrateBlockItemTemplate.createBase(
-                crate.getBlockItemTemplate(), crate.getBlockMaterial());
+        ItemStack baseItem = blockItem(crate);
+        if (baseItem == null) return null;
         ItemStack item = new ItemBuilder(baseItem)
                 .name(crate.getBlockItemName())
                 .lore(crate.getBlockItemLore())
@@ -770,6 +820,8 @@ public class CrateManager {
             YamlConfiguration config = configurationStore.read(file);
             config.set("block.material", material.name());
             config.set("block.item.template", null);
+            config.set("block.craftengine-id", null);
+            config.set("block.item.craftengine-id", null);
             configurationStore.save(config, file);
             reloadCrate(crateId);
         } catch (java.io.IOException e) {
@@ -780,21 +832,26 @@ public class CrateManager {
     /**
      * 更新宝箱本体物品，保留 CraftEngine 等插件写入的自定义组件。
      */
-    public void updateCrateBlockItem(String crateId, ItemStack item) {
+    public boolean updateCrateBlockItem(String crateId, ItemStack item) {
         ItemStack storedItem = CrateBlockItemTemplate.copyForStorage(item);
-        if (storedItem == null) return;
+        if (storedItem == null) return false;
+        var ids = plugin.getCraftEngine().identify(storedItem);
+        if (ids == null && plugin.getCraftEngine().isCustomItem(storedItem)) return false;
 
         File file = new File(plugin.getDataFolder(), "crates/" + crateId + ".yml");
-        if (!configurationStore.exists(file)) return;
+        if (!configurationStore.exists(file)) return false;
 
         try {
             YamlConfiguration config = configurationStore.read(file);
             config.set("block.material", storedItem.getType().name());
+            config.set("block.craftengine-id", ids == null ? null : ids.id());
+            config.set("block.item.craftengine-id", ids == null ? null : ids.itemId());
             config.set("block.item.template", storedItem);
             configurationStore.save(config, file);
-            reloadCrate(crateId);
+            return reloadCrate(crateId) != null;
         } catch (java.io.IOException e) {
             plugin.getLogger().severe("Failed to update crate block item: " + e.getMessage());
+            return false;
         }
     }
 
@@ -1414,6 +1471,7 @@ public class CrateManager {
             org.bukkit.World world = plugin.getServer().getWorld(crateLocation.getWorld());
             if (world != null && world.isChunkLoaded(Math.floorDiv(crateLocation.getX(), 16),
                     Math.floorDiv(crateLocation.getZ(), 16))) {
+                plugin.getCraftEngine().close(crateLocation.toLocation(world));
                 plugin.getHologramManager().removeHologram(crateLocation.toLocation(world));
             }
         }
@@ -1453,7 +1511,9 @@ public class CrateManager {
             config.set("open-cost.money", 0);
             config.set("open-cost.points", 0);
             config.set("open-cost.key-fallback", true);
+            config.set("open-cost.key-first", false);
             config.set("block.material", "CHEST");
+            config.set("block.craftengine-id", "");
             config.set("block.item.name", "<!i><gold>" + name);
             config.set("block.item.lore", List.of("<!i><gray>放置此方块创建宝箱"));
             config.set("preview.enabled", true);

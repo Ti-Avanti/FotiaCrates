@@ -19,8 +19,14 @@ public final class CrateOpenPrices {
         public String key() { return key; }
     }
 
-    public record Price(Currency currency, BigDecimal unit, boolean keyFallback) {
+    public record Price(Currency currency, BigDecimal unit, boolean keyFallback, boolean keyFirst) {
         public Price(Currency currency, BigDecimal unit) { this(currency, unit, true); }
+
+        public Price(Currency currency, BigDecimal unit, boolean keyFallback) {
+            this(currency, unit, keyFallback, false);
+        }
+
+        public boolean acceptsKeys() { return keyFirst || keyFallback; }
 
         public BigDecimal total(int draws) {
             return unit.multiply(BigDecimal.valueOf(draws)).stripTrailingZeros();
@@ -38,10 +44,8 @@ public final class CrateOpenPrices {
         if (config.contains("open-cost") && !config.isConfigurationSection("open-cost")) {
             throw new IllegalArgumentException("open-cost must contain money or points prices");
         }
-        if (config.contains("open-cost.key-fallback") && !config.isBoolean("open-cost.key-fallback")) {
-            throw new IllegalArgumentException("open-cost.key-fallback must be true or false");
-        }
-        boolean keyFallback = config.getBoolean("open-cost.key-fallback", true);
+        boolean keyFallback = readBoolean(config, "open-cost.key-fallback", true);
+        boolean keyFirst = readBoolean(config, "open-cost.key-first", false);
         for (Currency currency : Currency.values()) {
             String path = "open-cost." + currency.key();
             String raw = config.getString(path, "0");
@@ -52,12 +56,19 @@ public final class CrateOpenPrices {
                     throw new ArithmeticException();
                 }
                 if (currency == Currency.POINTS) value.intValueExact();
-                prices.put(currency, new Price(currency, value, keyFallback));
+                prices.put(currency, new Price(currency, value, keyFallback, keyFirst));
             } catch (NumberFormatException | ArithmeticException exception) {
                 throw new IllegalArgumentException("Invalid " + path + ": " + raw, exception);
             }
         }
         return prices.isEmpty() ? KEYS_ONLY : new CrateOpenPrices(prices);
+    }
+
+    private static boolean readBoolean(ConfigurationSection config, String path, boolean defaultValue) {
+        if (config.contains(path) && !config.isBoolean(path)) {
+            throw new IllegalArgumentException(path + " must be true or false");
+        }
+        return config.getBoolean(path, defaultValue);
     }
 
     public boolean isPaid() { return !prices.isEmpty(); }

@@ -132,35 +132,60 @@ public class CrateOpenService {
             onFailure.run();
             return;
         }
-        // 唯一抽取等规则可能提前结束连抽，只对实际发出的奖励按货币优先结算。
-        int paidDraws = confirmed == null ? 0 : Math.min(awarded, confirmed.paidDraws());
+        // 连抽提前结束时，按已确认的支付顺序只结算实际发出的抽数。
+        int paidDraws = confirmed == null ? 0 : confirmed.paidDrawsFor(awarded);
         int keyDraws = confirmed == null ? 0 : awarded - paidDraws;
-        CratePayment.Debit debit = paidDraws == 0 ? null : CratePayment.withdraw(plugin, player, price, paidDraws);
-        if (debit != null && debit.failure() != null) {
+        if (!takeKeys(player, openAttempt.crateId(), keyDraws, physicalKeys)) {
             restore.run();
-            confirmed.sendFailure(plugin, player, debit.failure(), paidDraws);
-            onFailure.run();
-            return;
-        }
-        Runnable refund = () -> {
-            restore.run();
-            if (debit != null) debit.refund(plugin, player.getUniqueId(), price, paidDraws);
-        };
-        if (!takeFallbackKeys(player, openAttempt.crateId(), keyDraws, physicalKeys)) {
-            refund.run();
             plugin.getLanguageManager().send(player, "payment-quote-changed");
             onFailure.run();
             return;
         }
-        plugin.getAsyncPlayerDataManager().commitNow(player.getUniqueId(),
-                connection -> journal.insert(connection, entries), onSuccess, () -> {
-                    refund.run();
-                    plugin.getLanguageManager().send(player, "player-data-save-failed");
-                    onFailure.run();
-                });
+        var quote = confirmed;
+        var data = plugin.getAsyncPlayerDataManager();
+        UUID id = player.getUniqueId();
+        java.util.function.Consumer<CratePayment.Debit> settle = debit -> {
+            if (debit != null && debit.failure() != null) {
+                restore.run();
+                quote.sendFailure(plugin, player, debit.failure(), paidDraws);
+                onFailure.run();
+                return;
+            }
+            data.commitNow(id, connection -> journal.insert(connection, entries), onSuccess, () -> {
+                restore.run();
+                if (debit != null) debit.refund(plugin, id, price, paidDraws);
+                plugin.getLanguageManager().send(player, "player-data-save-failed");
+                onFailure.run();
+            });
+        };
+        if (paidDraws == 0 || price.currency() != CrateOpenPrices.Currency.POINTS) {
+            settle.accept(paidDraws == 0 ? null : CratePayment.withdraw(plugin, player, price, paidDraws));
+            return;
+        }
+        int amount = price.total(paidDraws).intValueExact();
+        var pending = new java.util.concurrent.CompletableFuture<CratePayment.Debit>();
+        Runnable cancel = () -> {
+            // 停服时可能已经扣款，但主线程回调还在等待。只要最终付款成功，按原订单退款。
+            pending.thenAccept(debit -> {
+                if (debit.failure() == null) debit.refund(plugin, id, price, paidDraws);
+            });
+            restore.run();
+            onFailure.run();
+        };
+        if (!data.beginPayment(id, cancel)) { cancel.run(); return; }
+        var scheduler = plugin.getServer().getScheduler();
+        CratePayment.chargePoints(plugin, id, amount).whenComplete((paid, error) -> {
+            var debit = error == null ? paid : CratePayment.Debit.failed("payment-failed");
+            pending.complete(debit);
+            try {
+                scheduler.runTask(plugin, () -> data.finishPayment(id, () -> settle.accept(debit)));
+            } catch (org.bukkit.plugin.IllegalPluginAccessException disabled) {
+                // shutdown 统一取消未提交的抽取。
+            }
+        });
     }
 
-    private boolean takeFallbackKeys(Player player, String crateId, int count, List<String> physicalKeys) {
+    private boolean takeKeys(Player player, String crateId, int count, List<String> physicalKeys) {
         try {
             for (int i = 0; i < count; i++) {
                 var key = plugin.getKeyManager().consumeKeyForCrateDetailed(player, crateId, KeyType.ALL);

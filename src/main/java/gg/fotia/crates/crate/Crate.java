@@ -20,6 +20,7 @@ public class Crate {
 
     private final String id;
     private final CrateOpenPrices openPrices;
+    private final CraftEngineSettings craftEngine;
     private final String name;
     private final Material blockMaterial;
     private final ItemStack blockItemTemplate;
@@ -111,7 +112,7 @@ public class Crate {
                 physicalAnimationEnabled, particlesEnabled, particleType, particleCount, particleEffects,
                 spinSound, spinVolume, spinPitch, winSound, winVolume, winPitch, pityEnabled, pityTiers,
                 resetPityOnEarlyQualifyingReward, multiOpenEnabled, multiOpenMax, multiOpenAnimationEnabled,
-                uniqueDrawSettings, permission, CrateOpenPrices.KEYS_ONLY, rarityOrder);
+                uniqueDrawSettings, permission, CrateOpenPrices.KEYS_ONLY, CraftEngineSettings.NONE, rarityOrder);
     }
 
     Crate(String id, String name, Material blockMaterial, ItemStack blockItemTemplate,
@@ -133,9 +134,10 @@ public class Crate {
                  boolean pityEnabled, List<PityTier> pityTiers, boolean resetPityOnEarlyQualifyingReward,
                  boolean multiOpenEnabled, int multiOpenMax, boolean multiOpenAnimationEnabled,
                  UniqueDrawSettings uniqueDrawSettings, String permission, CrateOpenPrices openPrices,
-                 List<String> rarityOrder) {
+                 CraftEngineSettings craftEngine, List<String> rarityOrder) {
         this.id = id;
         this.openPrices = openPrices;
+        this.craftEngine = craftEngine;
         this.name = name;
         this.blockMaterial = blockMaterial;
         this.blockItemTemplate = CrateBlockItemTemplate.copyForStorage(blockItemTemplate);
@@ -581,6 +583,8 @@ public class Crate {
     public String getId() { return id; }
     public CrateOpenPrices getOpenPrices() { return openPrices; }
     public String getName() { return name; }
+    public CraftEngineSettings getCraftEngine() { return craftEngine; }
+    public String getBlockDisplayId() { return craftEngine.configured() ? craftEngine.itemId() : blockMaterial.name(); }
     public Material getBlockMaterial() { return blockMaterial; }
     public ItemStack getBlockItemTemplate() { return CrateBlockItemTemplate.copyForStorage(blockItemTemplate); }
     public String getBlockItemName() { return blockItemName; }

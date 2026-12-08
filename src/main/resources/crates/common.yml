@@ -13,15 +13,31 @@ permission: ""
 open-cost:
   money: 0
   points: 0
-  # 优先使用玩家选中的货币。余额不够整抽的次数，每次用一把绑定本宝箱的钥匙补足。
-  # 设为 false 时只允许使用已启用的货币付费。
+  # true：每抽优先消耗一把适用于本宝箱的钥匙，剩余抽数使用玩家选中的货币支付。
+  # false（默认）：优先使用玩家选中的货币。
+  key-first: false
+  # 仅在 key-first 为 false 时生效。货币余额不足时，是否允许用钥匙补足剩余抽数。
   key-fallback: true
 
 # 物理抽奖箱方块设置
 block:
   material: CHEST
+  # CraftEngine 方块或家具 ID，例如 "mythic:gold_chest"。留空使用原有方块设置。
+  # 也可以手持放置物品在编辑菜单中设置，或对准已放置的方块或家具执行 /crate set。
+  craftengine-id: ""
+  # 可选开盖效果。普通方块和家具留空即可，右键仍会打开抽奖菜单。
+  # 仅当 CraftEngine 方块已有开合状态时填写属性名（如 open）。
+  # 非整方块模型若遮掉地面，请在 CraftEngine 中选用不遮挡相邻面的外观状态并重新生成资源包。
+  # 开启时切换到 open 值，经过 ticks 刻切回 closed 值。其他属性（如朝向）保持原值。
+  open-state:
+    property: ""
+    open: "true"
+    closed: "false"
+    ticks: 20
   # 宝箱方块物品设置（用于give命令）
   item:
+    # 放置物品 ID 与方块或家具 ID 不同时填写，例如 "mythic:gold_chest_item"。
+    craftengine-id: ""
     name: "<!i><green>普通宝箱方块"
     lore:
       - "<!i><gray>放置此方块创建抽奖箱"

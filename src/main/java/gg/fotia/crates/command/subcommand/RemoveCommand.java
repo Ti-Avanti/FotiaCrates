@@ -1,9 +1,7 @@
 package gg.fotia.crates.command.subcommand;
 
 import gg.fotia.crates.FotiaCrates;
-import gg.fotia.crates.lang.LanguageManager;
 import gg.fotia.crates.crate.Crate;
-import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -22,25 +20,19 @@ public class RemoveCommand extends AbstractSubCommand {
             return;
         }
 
-        Block targetBlock = player.getTargetBlockExact(5);
-        if (targetBlock == null || targetBlock.getType().isAir()) {
+        var target = plugin.getCraftEngine().inSight(player);
+        if (target == null) {
             plugin.getLanguageManager().send(player, "no-block");
             return;
         }
 
-        Crate crate = plugin.getCrateManager().getCrateAtLocation(targetBlock.getLocation());
+        Crate crate = plugin.getCrateManager().getCrateAtLocation(target.location());
         if (crate == null) {
             plugin.getLanguageManager().send(player, "not-crate-location");
             return;
         }
 
-        // 移除模型
-        plugin.getHologramManager().removeHologram(targetBlock.getLocation());
-        plugin.getModelEngineManager().removeCrateModel(targetBlock.getLocation());
-        plugin.getCrateManager().removeCrateLocation(targetBlock.getLocation());
-
-        plugin.getLanguageManager().send(player, "crate-removed",
-                LanguageManager.placeholders("crate", crate.getName()));
+        plugin.getCrateManager().unbind(player, crate, target.location());
     }
 
     @Override

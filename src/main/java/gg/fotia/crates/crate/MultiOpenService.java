@@ -77,7 +77,7 @@ public final class MultiOpenService {
             } finally {
                 plugin.getCratePresentationManager().play(playerUuid, crate,
                         rewardResults.stream().map(RewardResult::getDisplayReward).toList(), crateLocation,
-                        price != null && source != null, amount == 1 || MultiOpenAnimationPolicy.shouldPlayAnimation(
+                        source != null, amount == 1 || MultiOpenAnimationPolicy.shouldPlayAnimation(
                                 crate.isMultiOpenAnimationEnabled(), rewardResults.size()), finish);
             }
         }, onComplete);
