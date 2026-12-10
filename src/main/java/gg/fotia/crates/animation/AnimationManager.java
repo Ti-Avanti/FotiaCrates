@@ -16,11 +16,24 @@ public class AnimationManager {
 
     private final FotiaCrates plugin;
     private final AnimationFactory animationFactory;
+    private final WorldDrawLayout layout = new WorldDrawLayout();
+    private final WorldDrawRotations rotations = new WorldDrawRotations();
+
+    public WorldDrawRotations rotations() { return rotations; }
+
+    WorldDrawLayout layout() { return layout; }
+
+    public void close() {
+        cancelAllAnimations();
+        rotations.close();
+    }
+
     private final Map<UUID, AnimationSession> activeSessions = new HashMap<>();
 
     public AnimationManager(FotiaCrates plugin) {
         this.plugin = plugin;
         this.animationFactory = new AnimationFactory(plugin);
+        rotations.register();
     }
 
     public boolean playAnimation(Player player, Crate crate, Reward reward, Location crateLocation, Runnable onComplete) {
@@ -34,7 +47,7 @@ public class AnimationManager {
         List<Animation> animations = new ArrayList<>(2);
 
         if (guiAnimEnabled) {
-            Animation animation = crate.getAnimationType() == AnimationType.INSTANT ? null
+            Animation animation = crate.getAnimationType() == AnimationType.INSTANT || crate.isWorldDraw() ? null
                     : plugin.getGuiManager().getFutureMenus().animation(player, crate);
             if (animation == null) animation = animationFactory.create(crate.getAnimationType());
             if (animation != null) {
@@ -42,7 +55,7 @@ public class AnimationManager {
             }
         }
 
-        if (physicalAnimEnabled) {
+        if (physicalAnimEnabled && !crate.isWorldDraw()) {
             animations.add(new PhysicalAnimation(plugin));
         }
 
@@ -53,15 +66,26 @@ public class AnimationManager {
 
     public boolean previewAnimation(Player player, Crate crate, Reward reward,
                                     Location crateLocation, Runnable onComplete) {
+        return previewAnimation(player, crate, List.of(reward), crateLocation, onComplete);
+    }
+
+    public boolean previewAnimation(Player player, Crate crate, List<Reward> rewards,
+                                    Location crateLocation, Runnable onComplete) {
+        return previewAnimation(player, crate, rewards, crateLocation, crate.getAnimationType(), onComplete);
+    }
+
+    public boolean previewAnimation(Player player, Crate crate, List<Reward> rewards, Location crateLocation,
+                                    AnimationType type, Runnable onComplete) {
         List<Animation> animations = new ArrayList<>(2);
-        Animation selected = animationFactory.create(crate.getAnimationType());
+        Animation selected = type.isWorldDraw() ? new WorldDrawAnimation(plugin, true, type)
+                : animationFactory.create(type);
         if (selected != null) {
             animations.add(selected);
         }
-        if (crate.isPhysicalAnimationEnabled()) {
+        if (crate.isPhysicalAnimationEnabled() && !type.isWorldDraw()) {
             animations.add(new PhysicalAnimation(plugin));
         }
-        return startAnimations(player, crate, List.of(reward), crateLocation, onComplete, animations);
+        return startAnimations(player, crate, rewards, crateLocation, onComplete, animations);
     }
 
     private boolean startAnimations(Player player, Crate crate, List<Reward> rewards,
@@ -94,7 +118,7 @@ public class AnimationManager {
                 }
             }
             return true;
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException | LinkageError exception) {
             session.cancelAndComplete();
             throw exception;
         }
@@ -108,6 +132,12 @@ public class AnimationManager {
         AnimationSession session = activeSessions.get(player.getUniqueId());
         if (session != null) {
             session.cancelAndComplete();
+        }
+    }
+
+    public void cancelWorldDraws() {
+        for (AnimationSession session : List.copyOf(activeSessions.values())) {
+            if (session.animations.stream().anyMatch(WorldDrawAnimation.class::isInstance)) session.cancelAndComplete();
         }
     }
 

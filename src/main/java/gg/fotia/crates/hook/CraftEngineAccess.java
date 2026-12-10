@@ -28,6 +28,7 @@ public interface CraftEngineAccess extends CustomBlockSupport {
 
     default boolean matches(Location location, CraftEngineTarget target) { return false; }
     default void open(Location location, CraftEngineSettings settings) {}
+    default void openUntilClosed(Location location, CraftEngineSettings settings) {}
     default void restore(Location location, CraftEngineTarget target, CraftEngineSettings settings) {}
     default void close(Location location) {}
     default void closeAll() {}

@@ -1,0 +1,167 @@
+title: "<!i><dark_gray>世界动画设置"
+size: 45
+fill:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+items:
+  public:
+    slot: 10
+    material: ENDER_EYE
+    name: "<!i><aqua>附近玩家可见 <white>{public}"
+    lore:
+      - "<!i><gray>开启后，附近玩家能看到抽奖过程和结果。"
+      - "<!i><yellow>点击切换"
+    action: set_public
+  exclusive:
+    slot: 11
+    material: IRON_DOOR
+    name: "<!i><aqua>同一宝箱独占 <white>{exclusive}"
+    lore:
+      - "<!i><gray>开启后其他人须等本轮结束再点，不会自动排队。"
+      - "<!i><yellow>点击切换"
+    action: set_exclusive
+  follow_viewer:
+    slot: 32
+    material: COMPASS
+    name: "<!i><aqua>跟随观看者朝向 <white>{follow_viewer}"
+    lore:
+      - "<!i><gray>开启后，每名观看者都能从正面看到整套动画。"
+      - "<!i><gray>关闭后，朝向固定为首位抽奖者开箱时的方向。"
+      - "<!i><yellow>点击切换"
+    action: set_follow_viewer
+  show_player_name:
+    slot: 12
+    material: NAME_TAG
+    name: "<!i><aqua>显示抽奖者 <white>{show_player_name}"
+    lore:
+      - "<!i><gray>在动画上方显示玩家名称。"
+      - "<!i><yellow>点击切换"
+    action: set_show_player_name
+  skip_enabled:
+    slot: 13
+    material: FEATHER
+    name: "<!i><aqua>本人可跳过 <white>{skip_enabled}"
+    lore:
+      - "<!i><gray>潜行右键本箱或空气，立即结算自己的奖励。"
+      - "<!i><yellow>点击切换"
+    action: set_skip_enabled
+  view_distance:
+    slot: 14
+    material: SPYGLASS
+    name: "<!i><aqua>观看距离 <white>{view_distance} 格"
+    lore:
+      - "<!i><yellow>左键 +4 / 右键 -4"
+    action: set_view_distance
+  display_spacing:
+    slot: 15
+    material: REPEATER
+    name: "<!i><aqua>并发间距 <white>{display_spacing} 格"
+    lore:
+      - "<!i><yellow>左键 +0.5 / 右键 -0.5"
+    action: set_display_spacing
+  hover_lore:
+    slot: 30
+    material: WRITABLE_BOOK
+    name: "<!i><aqua>准星查看奖品 Lore <white>{hover_lore}"
+    lore:
+      - "<!i><gray>对准已揭晓的奖品，在右侧显示物品说明。"
+      - "<!i><gray>仅自己可见，移开准星后隐藏。"
+      - "<!i><yellow>点击切换"
+    action: set_hover_lore
+  result_duration:
+    slot: 16
+    material: CLOCK
+    name: "<!i><aqua>每页展示时间 <white>{result_duration} 秒"
+    lore:
+      - "<!i><yellow>左键 +0.5 / 右键 -0.5"
+    action: set_result_duration
+  enabled:
+    slot: 19
+    material: CHEST
+    name: "<!i><aqua>允许连抽 <white>{enabled}"
+    lore:
+      - "<!i><gray>关闭后只允许单抽。"
+      - "<!i><yellow>点击切换"
+    action: set_enabled
+  max:
+    slot: 20
+    material: PAPER
+    name: "<!i><aqua>最多连抽 <white>{max} 次"
+    lore:
+      - "<!i><yellow>左键 +1 / 右键 -1"
+    action: set_max
+  animation_enabled:
+    slot: 21
+    material: FIREWORK_STAR
+    name: "<!i><aqua>连抽播放动画 <white>{animation_enabled}"
+    lore:
+      - "<!i><gray>关闭后连抽直接结算。"
+      - "<!i><yellow>点击切换"
+    action: set_animation_enabled
+  animation_items_per_page:
+    slot: 22
+    material: ITEM_FRAME
+    name: "<!i><aqua>每页数量 <white>{animation_items_per_page} 件"
+    lore:
+      - "<!i><yellow>左键 +1 / 右键 -1"
+    action: set_animation_items_per_page
+  animation_reveal_interval:
+    slot: 23
+    material: NOTE_BLOCK
+    name: "<!i><aqua>逐件揭晓间隔 <white>{animation_reveal_interval} 秒"
+    lore:
+      - "<!i><yellow>左键 +0.1 / 右键 -0.1"
+    action: set_animation_reveal_interval
+  animation_merge_duplicates:
+    slot: 24
+    material: HOPPER
+    name: "<!i><aqua>合并重复展示 <white>{animation_merge_duplicates}"
+    lore:
+      - "<!i><gray>相同奖励显示次数，实际发奖数量不变。"
+      - "<!i><yellow>点击切换"
+    action: set_animation_merge_duplicates
+  animation_highlight_best:
+    slot: 25
+    material: NETHER_STAR
+    name: "<!i><aqua>压轴展示 <white>{animation_highlight_best}"
+    lore:
+      - "<!i><gray>最后单独展示本轮稀有度最高的奖励。"
+      - "<!i><yellow>点击切换"
+    action: set_animation_highlight_best
+  animation_highlight_duration:
+    slot: 31
+    material: GLOWSTONE_DUST
+    name: "<!i><aqua>压轴展示时间 <white>{animation_highlight_duration} 秒"
+    lore:
+      - "<!i><yellow>左键 +0.5 / 右键 -0.5"
+    action: set_animation_highlight_duration
+  pointer_settings:
+    slot: 29
+    material: SPECTRAL_ARROW
+    name: "<!i><gold>指针动效设置"
+    lore: ["<!i><gray>调整纵向滚动的回弹、锁定和揭晓效果。", "<!i><yellow>点击设置或试播"]
+    action: open_pointer
+  ring_settings:
+    slot: 33
+    material: ENDER_EYE
+    name: "<!i><gold>圆环动效设置"
+    lore: ["<!i><gray>调整环形轮盘的旋转、流光和扩散效果。", "<!i><yellow>点击设置或试播"]
+    action: open_ring
+  back:
+    slot: 36
+    material: ARROW
+    name: "<!i><red>返回动画设置"
+    action: back
+  preview:
+    slot: 39
+    material: ENDER_PEARL
+    name: "<!i><green>预览单抽"
+    lore: ["<!i><gray>仅自己可见，不扣费、不发奖。"]
+    action: preview_animation
+  preview_batch:
+    slot: 41
+    material: ENDER_CHEST
+    name: "<!i><gold>预览十连抽"
+    lore: ["<!i><gray>模拟十次结果，仅自己可见，不扣费、不发奖。"]
+    action: preview_batch

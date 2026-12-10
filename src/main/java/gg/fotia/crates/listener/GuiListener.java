@@ -1,5 +1,7 @@
 package gg.fotia.crates.listener;
 
+import gg.fotia.crates.gui.WorldDrawMenu;
+
 import gg.fotia.crates.FotiaCrates;
 import gg.fotia.crates.animation.AnimationEditorAction;
 import gg.fotia.crates.animation.AnimationTemplate;
@@ -283,6 +285,12 @@ public class GuiListener implements Listener {
             return;
         }
 
+        WorldDrawMenu worldMenu = holder.getData("edit_world_draw");
+        if (worldMenu != null) {
+            handleWorldDrawEdit(event, player, crate.getId(), worldMenu);
+            return;
+        }
+
         // 检查是否是动画选择模式
         Boolean selectAnimation = holder.getData("select_animation");
         if (selectAnimation != null && selectAnimation) {
@@ -373,6 +381,9 @@ public class GuiListener implements Listener {
                 Map.entry(23, "select_orbital_convergence"),
                 Map.entry(25, "select_void_rift"),
                 Map.entry(28, "select_meteor_judgment"),
+                Map.entry(37, "select_world_carousel"),
+                Map.entry(41, "select_world_scroll"),
+                Map.entry(43, "open_world_draw"),
                 Map.entry(30, "select_instant"),
                 Map.entry(32, "preview_animation"),
                 Map.entry(34, "adjust_physical_height")
@@ -401,7 +412,8 @@ public class GuiListener implements Listener {
                         LanguageManager.placeholders("type", "GUI动画 " + status));
                 plugin.getGuiManager().openAnimationSelectGui(player, updated);
             }
-            case "preview_animation" -> previewAnimation(player, crate);
+            case "open_world_draw" -> plugin.getGuiManager().openWorldDrawEditor(player, crate);
+            case "preview_animation" -> previewAnimation(player, crate, null, false);
             case "toggle_physical_animation" -> { // 物理动画开关
                 plugin.getCrateManager().togglePhysicalAnimation(crate.getId());
                 Crate updated = plugin.getCrateManager().getCrate(crate.getId());
@@ -624,26 +636,71 @@ public class GuiListener implements Listener {
         }
     }
 
-    private void previewAnimation(Player player, Crate crate) {
+    private void handleWorldDrawEdit(InventoryClickEvent event, Player player, String id, WorldDrawMenu menu) {
+        Crate crate = plugin.getCrateManager().getCrate(id);
+        if (crate == null) {
+            plugin.getGuiManager().openAdminGui(player);
+            return;
+        }
+        String action = actionOrFallback(menu.id(), event.getSlot(), Map.of());
+        if ("open_pointer".equals(action) || "open_ring".equals(action)) {
+            plugin.getGuiManager().openWorldDrawEditor(player, crate,
+                    "open_pointer".equals(action) ? WorldDrawMenu.POINTER : WorldDrawMenu.RING);
+        } else if ("back".equals(action)) {
+            if (menu == WorldDrawMenu.MAIN) plugin.getGuiManager().openAnimationSelectGui(player, crate);
+            else plugin.getGuiManager().openWorldDrawEditor(player, crate);
+        } else if ("preview_animation".equals(action) || "preview_batch".equals(action)) {
+            if (!menu.previewType(crate.getAnimationType()).isWorldDraw()) {
+                plugin.getLanguageManager().send(player, "admin-world-select-type");
+                return;
+            }
+            previewAnimation(player, crate, menu, "preview_batch".equals(action));
+        } else if (event.isLeftClick() || event.isRightClick()) {
+            for (var option : gg.fotia.crates.gui.WorldDrawOption.values()) {
+                if (!("set_" + option.key()).equals(action)) continue;
+                Object value = option.change(crate, event.isRightClick(), plugin.getConfigManager().getMultiOpenHardLimit());
+                if (plugin.getCrateManager().updateWorldDrawOption(id, option.path(), value)) {
+                    plugin.getGuiManager().openWorldDrawEditor(player, plugin.getCrateManager().getCrate(id), menu);
+                } else plugin.getLanguageManager().send(player, "admin-world-settings-error");
+                return;
+            }
+        }
+    }
+
+    private void previewAnimation(Player player, Crate crate, WorldDrawMenu menu, boolean batch) {
         if (plugin.getAnimationManager().hasActiveAnimation(player)) {
             plugin.getLanguageManager().send(player, "admin-animation-preview-busy");
             return;
         }
         List<Reward> rewards = crate.getAvailableRewardsFor(player);
-        Reward previewReward = RewardProbability.select(rewards, new Random());
+        Random random = new Random();
+        Reward previewReward = RewardProbability.select(rewards, random);
         if (previewReward == null) {
             plugin.getLanguageManager().send(player, "admin-animation-preview-empty");
             return;
         }
 
+        List<Reward> preview = new java.util.ArrayList<>();
+        preview.add(previewReward);
+        if (batch) {
+            for (int i = 1; i < 10; i++) {
+                Reward next = RewardProbability.select(rewards, random);
+                if (next != null) preview.add(next);
+            }
+        }
         Location location = resolveAnimationPreviewLocation(player, crate);
         player.closeInventory();
         plugin.getLanguageManager().send(player, "admin-animation-preview-start");
-        plugin.getAnimationManager().previewAnimation(player, crate, previewReward, location, () -> {
+        AnimationType type = menu == null ? crate.getAnimationType() : menu.previewType(crate.getAnimationType());
+        boolean hide = type.isWorldDraw() && plugin.getCrateManager().isLocationSet(location);
+        if (hide) plugin.getHologramManager().hideForDraw(player.getUniqueId(), location);
+        plugin.getAnimationManager().previewAnimation(player, crate, preview, location, type, () -> {
+            if (hide) plugin.getHologramManager().restoreAfterDraw(player.getUniqueId(), location, crate.getId());
             if (player.isOnline()) {
                 Crate updated = plugin.getCrateManager().getCrate(crate.getId());
                 if (updated != null) {
-                    plugin.getGuiManager().openAnimationSelectGui(player, updated);
+                    if (menu != null) plugin.getGuiManager().openWorldDrawEditor(player, updated, menu);
+                    else plugin.getGuiManager().openAnimationSelectGui(player, updated);
                 }
             }
         });
@@ -2098,22 +2155,7 @@ public class GuiListener implements Listener {
             return;
         }
 
-        CrateOpenService.OpenAttempt openAttempt = crateOpenService.prepareOpen(player, crate);
-        if (!openAttempt.isSuccess()) {
-            plugin.getOpenSessionManager().finish(playerUuid);
-            crateOpenService.sendOpenFailure(player, crate, openAttempt.failureReason());
-            return;
-        }
-
-        String publicName = gg.fotia.basictool.bridge.PaperNickBridge.name("FotiaCrates", player);
-        crateOpenService.commitOpen(player, openAttempt, () -> {
-            RewardResult result = openAttempt.rewardResult();
-            Location location = source != null ? source : plugin.getParticleManager().resolveCrateLocation(player, crate);
-            Runnable delivery = () -> crateOpenService.deliverRewardSafely(playerUuid, publicName, crate,
-                    result, location, () -> plugin.getOpenSessionManager().finish(playerUuid));
-            plugin.getCratePresentationManager().play(playerUuid, crate, List.of(result.getDisplayReward()),
-                    location, source != null, true, delivery);
-        }, () -> plugin.getOpenSessionManager().finish(playerUuid));
+        crateOpenService.openSingle(player, crate, source);
     }
 
     private void openMultiple(Player player, Crate crate, int amount, Location source) {

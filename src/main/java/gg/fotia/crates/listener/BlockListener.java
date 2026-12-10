@@ -50,6 +50,14 @@ public final class BlockListener implements Listener {
                         && location.getBlock().getType() == placedType);
     }
 
+    // 空手右击空气也可能被 Bukkit 预先标记为取消。
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onSkipDraw(PlayerInteractEvent event) {
+        if (event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_AIR
+                && event.getHand() == EquipmentSlot.HAND && event.getPlayer().isSneaking()
+                && plugin.getCratePresentationManager().skip(event.getPlayer(), null)) event.setCancelled(true);
+    }
+
     // 自定义方块由其专用事件处理，避免原版事件先取消导致 ItemsAdder 无法派发交互。
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlayerInteract(PlayerInteractEvent event) {

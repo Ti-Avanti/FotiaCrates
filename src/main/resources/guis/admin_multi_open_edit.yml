@@ -20,7 +20,7 @@ items:
     name: "<!i><aqua>多连抽动画: {multi_open_animation_enabled}"
     lore:
       - "<!i><gray>翻牌动画会逐张揭示整批奖励"
-      - "<!i><gray>其他动画仅展示第一抽"
+      - "<!i><gray>环形轮盘和纵向滚动分批展示全部奖品"
       - "<!i><gray>动画结束后显示全部结果"
       - ""
       - "<!i><yellow>点击切换"

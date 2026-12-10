@@ -35,6 +35,20 @@ public final class MultiOpenService {
 
     public void openConfirmed(Player player, Crate crate, int amount, Location source, CratePayment.Quote quote,
                               Runnable onCommitted, Runnable onComplete) {
+        if (!crateOpenService.reserveWorldDraw(player, crate, source)) {
+            onComplete.run();
+            return;
+        }
+        try {
+            prepareAndCommit(player, crate, amount, source, quote, onCommitted, onComplete);
+        } catch (RuntimeException exception) {
+            onComplete.run();
+            throw exception;
+        }
+    }
+
+    private void prepareAndCommit(Player player, Crate crate, int amount, Location source, CratePayment.Quote quote,
+                                  Runnable onCommitted, Runnable onComplete) {
         var price = quote == null ? null : quote.price();
         List<CrateOpenService.OpenAttempt> openAttempts = prepareRewards(player, crate, amount, price);
         if (openAttempts.isEmpty()) {
@@ -76,7 +90,7 @@ public final class MultiOpenService {
                 }
             } finally {
                 plugin.getCratePresentationManager().play(playerUuid, crate,
-                        rewardResults.stream().map(RewardResult::getDisplayReward).toList(), crateLocation,
+                        rewardResults.stream().map(RewardResult::getDisplayReward).toList(), crate.isWorldDraw() ? source : crateLocation,
                         source != null, amount == 1 || MultiOpenAnimationPolicy.shouldPlayAnimation(
                                 crate.isMultiOpenAnimationEnabled(), rewardResults.size()), finish);
             }

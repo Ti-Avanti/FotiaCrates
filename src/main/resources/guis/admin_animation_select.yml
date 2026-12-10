@@ -71,6 +71,24 @@ items:
       - ""
       - "{animation_meteor_state}"
     action: select_meteor_judgment
+  world_carousel:
+    slot: 37
+    material: ENDER_PEARL
+    name: "<!i><aqua>立体环形轮盘"
+    lore:
+      - "<!i><gray>奖品环绕宝箱，减速后在圆环中揭晓"
+      - ""
+      - "{animation_carousel_state}"
+    action: select_world_carousel
+  world_scroll:
+    slot: 41
+    material: HOPPER
+    name: "<!i><gold>纵向滚动抽奖"
+    lore:
+      - "<!i><gray>奖品纵向滚动，在箭头之间揭晓"
+      - ""
+      - "{animation_scroll_state}"
+    action: select_world_scroll
   instant:
     slot: 30
     material: FEATHER
@@ -113,13 +131,21 @@ items:
       - ""
       - "<!i><yellow>点击播放"
     action: preview_animation
+  world_settings:
+    slot: 43
+    material: COMPARATOR
+    name: "<!i><gold>世界动画设置"
+    lore:
+      - "<!i><gray>公开观看、独占、跳过和连抽展示"
+      - "<!i><yellow>点击设置"
+    action: open_world_draw
   info:
     slot: 39
     material: BOOK
     name: "<!i><gold>动画说明"
     lore:
       - "<!i><gray>GUI动画和物理动画可以同时启用"
-      - "<!i><gray>世界动画使用玩家独立展示实体"
+      - "<!i><gray>环形轮盘和纵向滚动可设置公开或私人展示"
   back:
     slot: 36
     material: ARROW

@@ -10,7 +10,13 @@ public enum AnimationType {
     ORBITAL_CONVERGENCE,
     VOID_RIFT,
     METEOR_JUDGMENT,
+    WORLD_CAROUSEL,
+    WORLD_SCROLL,
     INSTANT;
+
+    public boolean isWorldDraw() {
+        return this == WORLD_CAROUSEL || this == WORLD_SCROLL;
+    }
 
     public AnimationType templateFamily() {
         return switch (this) {

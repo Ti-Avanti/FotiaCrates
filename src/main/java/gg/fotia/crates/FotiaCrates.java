@@ -190,7 +190,7 @@ public class FotiaCrates extends JavaPlugin {
         }
         if (cratePresentationManager != null) cratePresentationManager.cancelAll();
         if (animationManager != null) {
-            animationManager.cancelAllAnimations();
+            animationManager.close();
         }
         if (guiManager != null) guiManager.getFutureMenus().close();
         if (openSessionManager != null) {
@@ -258,6 +258,8 @@ public class FotiaCrates extends JavaPlugin {
     }
 
     public void reload() {
+        animationManager.cancelWorldDraws();
+        cratePresentationManager.cancelWorldDraws();
         craftEngine.closeAll();
         var previousLocations = crateManager.getCrateLocations();
         configManager.loadConfigs();

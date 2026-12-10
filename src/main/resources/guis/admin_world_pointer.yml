@@ -1,0 +1,72 @@
+title: "<!i><dark_gray>指针动效设置"
+size: 36
+fill:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+items:
+  pointer_enabled:
+    slot: 10
+    material: LEVER
+    name: "<!i><aqua>指针动效 <white>{pointer_enabled}"
+    lore:
+      - "<!i><gray>关闭后保留静态指针。"
+      - "<!i><yellow>点击切换"
+    action: set_pointer_enabled
+  pointer_pulse_distance:
+    slot: 11
+    material: REPEATER
+    name: "<!i><aqua>回弹距离 <white>{pointer_pulse_distance}"
+    lore:
+      - "<!i><gray>随奖品经过中心向内跳动。"
+      - "<!i><yellow>左键 +0.02 / 右键 -0.02"
+    action: set_pointer_pulse_distance
+  pointer_lock_distance:
+    slot: 12
+    material: PISTON
+    name: "<!i><aqua>锁定距离 <white>{pointer_lock_distance}"
+    lore:
+      - "<!i><gray>中奖时两侧指针向内靠拢的距离。"
+      - "<!i><yellow>左键 +0.02 / 右键 -0.02"
+    action: set_pointer_lock_distance
+  pointer_lock_scale:
+    slot: 13
+    material: SPYGLASS
+    name: "<!i><aqua>锁定倍率 <white>{pointer_lock_scale}"
+    lore:
+      - "<!i><gray>中奖时指针放大的倍率。"
+      - "<!i><yellow>左键 +0.1 / 右键 -0.1"
+    action: set_pointer_lock_scale
+  pointer_rarity_color:
+    slot: 14
+    material: GLOW_INK_SAC
+    name: "<!i><aqua>稀有度变色 <white>{pointer_rarity_color}"
+    lore:
+      - "<!i><gray>锁定时跟随奖品稀有度变色。"
+      - "<!i><yellow>点击切换"
+    action: set_pointer_rarity_color
+  pointer_burst:
+    slot: 15
+    material: FIREWORK_STAR
+    name: "<!i><aqua>揭晓散开 <white>{pointer_burst}"
+    lore:
+      - "<!i><gray>揭晓时向两侧弹开并淡出。"
+      - "<!i><yellow>点击切换"
+    action: set_pointer_burst
+  back:
+    slot: 27
+    material: ARROW
+    name: "<!i><red>返回世界动画设置"
+    action: back
+  preview:
+    slot: 30
+    material: ENDER_PEARL
+    name: "<!i><green>试播纵向滚动"
+    lore: ["<!i><gray>仅自己可见，不扣费、不发奖，不切换宝箱动画。"]
+    action: preview_animation
+  preview_batch:
+    slot: 32
+    material: ENDER_CHEST
+    name: "<!i><gold>试播十连抽"
+    lore: ["<!i><gray>使用本页动效模拟十次结果。"]
+    action: preview_batch

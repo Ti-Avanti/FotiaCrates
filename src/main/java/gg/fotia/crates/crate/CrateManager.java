@@ -8,6 +8,7 @@ import gg.fotia.crates.reward.config.ExternalRewardItems;
 import gg.fotia.crates.reward.config.RewardItemParser;
 import gg.fotia.crates.animation.AnimationTemplate;
 import gg.fotia.crates.animation.AnimationType;
+import gg.fotia.crates.animation.WorldDrawSettings;
 import gg.fotia.crates.config.CrateConfigurationStore;
 import gg.fotia.crates.particle.CrateParticleEffect;
 import gg.fotia.crates.particle.ParticleCompat;
@@ -219,7 +220,8 @@ public class CrateManager {
                 plugin.getConfigManager().isDefaultAnimationEnabled());
         AnimationType animationType = loadAnimationType(config, file);
         String animationTemplate = config.getString("animation.template", "default");
-        int animationDuration = config.getInt("animation.duration", 3);
+        int animationDuration = config.getInt("animation.duration", animationType == AnimationType.WORLD_CAROUSEL
+                ? 10 : animationType == AnimationType.WORLD_SCROLL ? 6 : 3);
         String animationTitle = config.getString("animation.title", "<!i><dark_gray>" + name);
 
         boolean physicalAnimationEnabled = config.getBoolean("physical-animation.enabled", false);
@@ -314,7 +316,7 @@ public class CrateManager {
                 winSound, winVolume, winPitch,
                 pityEnabled, pityTiers, resetPityOnEarlyQualifyingReward,
                 multiOpenEnabled, multiOpenMax, multiOpenAnimationEnabled,
-                uniqueDrawSettings, permission, CrateOpenPrices.read(config), CraftEngineSettings.read(config),
+                uniqueDrawSettings, permission, CrateOpenPrices.read(config), CraftEngineSettings.read(config), WorldDrawSettings.read(config),
                 plugin.getConfigManager().getRarityIds());
     }
 
@@ -872,6 +874,23 @@ public class CrateManager {
         }
     }
 
+    public boolean updateWorldDrawOption(String crateId, String path, Object value) {
+        File file = new File(plugin.getDataFolder(), "crates/" + crateId + ".yml");
+        if (!configurationStore.exists(file)) return false;
+        try {
+            YamlConfiguration config = configurationStore.read(file);
+            if (!config.contains("animation.world.exclusive")) {
+                config.set("animation.world.exclusive", config.getBoolean("animation.world.public", true));
+            }
+            config.set(path, value);
+            configurationStore.save(config, file);
+            return reloadCrate(crateId) != null;
+        } catch (java.io.IOException e) {
+            plugin.getLogger().severe("Failed to save world animation settings: " + e.getMessage());
+            return false;
+        }
+    }
+
     public void updateAnimationTemplate(String crateId, String templateId) {
         File file = new File(plugin.getDataFolder(), "crates/" + crateId + ".yml");
         if (!configurationStore.exists(file)) return;
@@ -1255,6 +1274,7 @@ public class CrateManager {
         try {
             YamlConfiguration config = configurationStore.read(file);
             config.set("animation.type", type.name());
+            if (type.isWorldDraw()) config.set("animation.enabled", true);
             AnimationTemplate template = plugin.getGuiManager().getConfigManager()
                     .getAnimationTemplate(config.getString("animation.template"), type);
             if (template != null) {

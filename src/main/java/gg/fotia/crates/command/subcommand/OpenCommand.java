@@ -109,7 +109,7 @@ public class OpenCommand extends AbstractSubCommand {
             Runnable delivery = () -> crateOpenService.deliverRewardSafely(playerUuid, publicName, crate,
                     result, location, () -> plugin.getOpenSessionManager().finish(playerUuid));
             plugin.getCratePresentationManager().play(playerUuid, crate, List.of(result.getDisplayReward()),
-                    location, false, true, delivery);
+                    crate.isWorldDraw() ? null : location, false, true, delivery);
         }, () -> plugin.getOpenSessionManager().finish(playerUuid));
     }
 

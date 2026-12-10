@@ -20,6 +20,7 @@ public final class AnimationFactory {
             case ORBITAL_CONVERGENCE -> new OrbitalConvergenceAnimation(plugin);
             case VOID_RIFT -> new VoidRiftAnimation(plugin);
             case METEOR_JUDGMENT -> new MeteorJudgmentAnimation(plugin);
+            case WORLD_CAROUSEL, WORLD_SCROLL -> new WorldDrawAnimation(plugin, false);
             case INSTANT -> null;
         };
     }

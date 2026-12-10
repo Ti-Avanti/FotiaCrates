@@ -36,6 +36,9 @@ public class GuiConfigManager {
             "admin_key_edit.yml",
             "admin_crate_select.yml",
             "admin_animation_select.yml",
+            "admin_world_draw.yml",
+            "admin_world_pointer.yml",
+            "admin_world_ring.yml",
             "admin_animation_template_select.yml",
             "admin_pity_edit.yml",
             "admin_basic_edit.yml",
@@ -483,6 +486,7 @@ public class GuiConfigManager {
         migrateHistoryBackGui(guisFolder);
         migrateAnimationTemplateEditorGui(guisFolder);
         migrateAnimationTypeSelectorGui(guisFolder);
+        migrateWorldDrawShortcuts(guisFolder);
         migratePaginationButtonDisplays(guisFolder);
         migrateAdminLayoutWidth(guisFolder);
     }
@@ -500,6 +504,46 @@ public class GuiConfigManager {
         layout.set(5, "#N#K#S#RX");
         config.set("layout", layout);
         saveMigratedGui(file, config, "admin");
+    }
+
+    private void migrateWorldDrawShortcuts(File folder) {
+        File file = new File(folder, "admin_world_draw.yml");
+        if (!file.exists()) return;
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+        var items = config.getConfigurationSection("items");
+        if (items == null) return;
+        Set<Integer> used = new HashSet<>();
+        Set<String> actions = new HashSet<>();
+        for (String key : items.getKeys(false)) {
+            used.add(items.getInt(key + ".slot", -1));
+            used.addAll(items.getIntegerList(key + ".slots"));
+            actions.add(items.getString(key + ".action", "").toLowerCase(Locale.ROOT));
+        }
+        try (var stream = plugin.getResource("guis/admin_world_draw.yml")) {
+            if (stream == null) return;
+            var defaults = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+            boolean changed = false;
+            int size = config.getInt("size", 45);
+            for (String key : List.of("pointer_settings", "ring_settings", "follow_viewer", "hover_lore")) {
+                var item = defaults.getConfigurationSection("items." + key);
+                if (item == null || items.contains(key) || actions.contains(item.getString("action"))) continue;
+                int slot = item.getInt("slot");
+                if (slot >= size || used.contains(slot)) {
+                    slot = 0;
+                    while (slot < size && used.contains(slot)) slot++;
+                }
+                if (slot >= size) {
+                    plugin.getLogger().warning("No free slot for " + key + " in admin_world_draw.yml");
+                    continue;
+                }
+                items.createSection(key, item.getValues(false)).set("slot", slot);
+                used.add(slot);
+                changed = true;
+            }
+            if (changed) saveMigratedGui(file, config, "admin_world_draw");
+        } catch (IOException exception) {
+            plugin.getLogger().warning("Could not install world animation shortcuts: " + exception.getMessage());
+        }
     }
 
     private void migrateAnimationTypeSelectorGui(File guisFolder) {
@@ -550,6 +594,9 @@ public class GuiConfigManager {
                 "<!i><gray>星轨动画使用玩家独立展示实体",
                 "<!i><gray>世界动画使用玩家独立展示实体");
 
+        changed |= replaceKnownLoreLine(config, "items.info.lore",
+                "<!i><gray>世界动画使用玩家独立展示实体",
+                "<!i><gray>环形轮盘和纵向滚动可设置公开或私人展示");
         changed |= addAnimationTypeItem(config, "card_reveal", 21, "PAPER",
                 "<!i><light_purple>秘匣翻牌", "<!i><gray>随机卡牌闪烁奖池后由玩家选择",
                 "{animation_card_reveal_state}", "select_card_reveal");
@@ -559,6 +606,15 @@ public class GuiConfigManager {
         changed |= addAnimationTypeItem(config, "void_rift", 25, "ENDER_EYE",
                 "<!i><dark_aqua>虚空裂隙", "<!i><gray>候选奖励被裂隙吸入，中奖物品降临",
                 "{animation_void_rift_state}", "select_void_rift");
+        changed |= addAnimationTypeItem(config, "world_settings", 43, "COMPARATOR",
+                "<!i><gold>世界动画设置", "<!i><gray>公开观看、独占、跳过和连抽展示",
+                "<!i><yellow>点击设置", "open_world_draw");
+        changed |= addAnimationTypeItem(config, "world_carousel", 37, "ENDER_PEARL",
+                "<!i><aqua>立体环形轮盘", "<!i><gray>奖品环绕宝箱，减速后在圆环中揭晓",
+                "{animation_carousel_state}", "select_world_carousel");
+        changed |= addAnimationTypeItem(config, "world_scroll", 41, "HOPPER",
+                "<!i><gold>纵向滚动抽奖", "<!i><gray>奖品纵向滚动，在箭头之间揭晓",
+                "{animation_scroll_state}", "select_world_scroll");
         changed |= addAnimationTypeItem(config, "meteor_judgment", 28, "FIRE_CHARGE",
                 "<!i><gold>流星裁决", "<!i><gray>诱饵流星落空，金色流星揭晓奖励",
                 "{animation_meteor_state}", "select_meteor_judgment");
@@ -932,13 +988,15 @@ public class GuiConfigManager {
             if (lore.stream().anyMatch(line -> line.contains("只播放第一抽动画"))) {
                 config.set("items.animation.lore", List.of(
                         "<!i><gray>翻牌动画会逐张揭示整批奖励",
-                        "<!i><gray>其他动画仅展示第一抽",
+                        "<!i><gray>环形轮盘和纵向滚动分批展示全部奖品",
                         "<!i><gray>动画结束后显示全部结果",
                         "",
                         "<!i><yellow>点击切换"
                 ));
                 changed = true;
             }
+            changed |= replaceKnownLoreLine(config, "items.animation.lore",
+                    "<!i><gray>其他动画仅展示第一抽", "<!i><gray>环形轮盘和纵向滚动分批展示全部奖品");
             if (changed) {
                 saveMigratedGui(file, config, "admin_multi_open_edit");
             }
@@ -950,7 +1008,7 @@ public class GuiConfigManager {
         config.set("items.animation.name", "<!i><aqua>多连抽动画: {multi_open_animation_enabled}");
         config.set("items.animation.lore", List.of(
                 "<!i><gray>翻牌动画会逐张揭示整批奖励",
-                "<!i><gray>其他动画仅展示第一抽",
+                "<!i><gray>环形轮盘和纵向滚动分批展示全部奖品",
                 "<!i><gray>动画结束后显示全部结果",
                 "",
                 "<!i><yellow>点击切换"

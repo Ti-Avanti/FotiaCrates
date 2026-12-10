@@ -26,6 +26,43 @@ public class CrateOpenService {
         this.plugin = plugin;
     }
 
+    /** 调用方已取得玩家会话。位置占用覆盖扣费、动画及最终发奖。 */
+    public void openSingle(Player player, Crate crate, org.bukkit.Location source) {
+        var id = player.getUniqueId();
+        Runnable finish = () -> plugin.getOpenSessionManager().finish(id);
+        try {
+            if (!reserveWorldDraw(player, crate, source)) {
+                finish.run();
+                return;
+            }
+            OpenAttempt attempt = prepareOpen(player, crate);
+            if (!attempt.isSuccess()) {
+                finish.run();
+                sendOpenFailure(player, crate, attempt.failureReason());
+                return;
+            }
+            String name = gg.fotia.basictool.bridge.PaperNickBridge.name("FotiaCrates", player);
+            commitOpen(player, attempt, () -> {
+                var result = attempt.rewardResult();
+                var location = source != null ? source : plugin.getParticleManager().resolveCrateLocation(player, crate);
+                plugin.getCratePresentationManager().play(id, crate, java.util.List.of(result.getDisplayReward()),
+                        crate.isWorldDraw() ? source : location, source != null, true,
+                        () -> deliverRewardSafely(id, name, crate, result, location, finish));
+            }, finish);
+        } catch (RuntimeException exception) {
+            finish.run();
+            throw exception;
+        }
+    }
+
+    boolean reserveWorldDraw(Player player, Crate crate, org.bukkit.Location source) {
+        if (source == null || !crate.isWorldDraw()) return true;
+        if (plugin.getOpenSessionManager().reserve(player.getUniqueId(), source.getWorld().getUID(),
+                source.getBlockX(), source.getBlockY(), source.getBlockZ(), crate.getWorldDraw().exclusive())) return true;
+        plugin.getLanguageManager().send(player, "world-draw-busy");
+        return false;
+    }
+
     public boolean hasOpenPermission(Player player, Crate crate) {
         if (player.hasPermission("fotiacrates.open.*")) {
             return true;
@@ -313,7 +350,7 @@ public class CrateOpenService {
                 displayReward.getDisplayName()
         );
 
-        if (playPresentation) {
+        if (playPresentation && !crate.isWorldDraw()) {
             plugin.getParticleManager().playStage(ParticleStage.REWARD, player, crate, crateLocation);
             if (crate.getWinSound() != null) {
                 player.playSound(player.getLocation(), crate.getWinSound(),

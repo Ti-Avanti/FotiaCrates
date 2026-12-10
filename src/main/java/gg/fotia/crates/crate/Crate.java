@@ -1,6 +1,7 @@
 package gg.fotia.crates.crate;
 
 import gg.fotia.crates.animation.AnimationType;
+import gg.fotia.crates.animation.WorldDrawSettings;
 import gg.fotia.crates.animation.AnimationTemplateSelection;
 import gg.fotia.crates.particle.CrateParticleEffect;
 import gg.fotia.crates.particle.ParticleStage;
@@ -21,6 +22,7 @@ public class Crate {
     private final String id;
     private final CrateOpenPrices openPrices;
     private final CraftEngineSettings craftEngine;
+    private final WorldDrawSettings worldDraw;
     private final String name;
     private final Material blockMaterial;
     private final ItemStack blockItemTemplate;
@@ -112,7 +114,7 @@ public class Crate {
                 physicalAnimationEnabled, particlesEnabled, particleType, particleCount, particleEffects,
                 spinSound, spinVolume, spinPitch, winSound, winVolume, winPitch, pityEnabled, pityTiers,
                 resetPityOnEarlyQualifyingReward, multiOpenEnabled, multiOpenMax, multiOpenAnimationEnabled,
-                uniqueDrawSettings, permission, CrateOpenPrices.KEYS_ONLY, CraftEngineSettings.NONE, rarityOrder);
+                uniqueDrawSettings, permission, CrateOpenPrices.KEYS_ONLY, CraftEngineSettings.NONE, WorldDrawSettings.DEFAULT, rarityOrder);
     }
 
     Crate(String id, String name, Material blockMaterial, ItemStack blockItemTemplate,
@@ -134,8 +136,9 @@ public class Crate {
                  boolean pityEnabled, List<PityTier> pityTiers, boolean resetPityOnEarlyQualifyingReward,
                  boolean multiOpenEnabled, int multiOpenMax, boolean multiOpenAnimationEnabled,
                  UniqueDrawSettings uniqueDrawSettings, String permission, CrateOpenPrices openPrices,
-                 CraftEngineSettings craftEngine, List<String> rarityOrder) {
+                 CraftEngineSettings craftEngine, WorldDrawSettings worldDraw, List<String> rarityOrder) {
         this.id = id;
+        this.worldDraw = worldDraw;
         this.openPrices = openPrices;
         this.craftEngine = craftEngine;
         this.name = name;
@@ -610,6 +613,8 @@ public class Crate {
     public PreviewSortMode getPreviewSortMode() { return previewSortMode; }
     public String getPreviewTitle() { return previewTitle; }
     public boolean isAnimationEnabled() { return animationEnabled; }
+    public WorldDrawSettings getWorldDraw() { return worldDraw; }
+    public boolean isWorldDraw() { return animationEnabled && animationType.isWorldDraw(); }
     public AnimationType getAnimationType() { return animationType; }
     public String getAnimationTemplate() { return animationTemplate; }
     public int getAnimationDuration() { return animationDuration; }

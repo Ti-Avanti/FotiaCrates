@@ -473,6 +473,8 @@ public class GuiManager {
         placeholders.put("{animation_card_reveal_state}", animationTypeState(currentType, AnimationType.CARD_REVEAL));
         placeholders.put("{animation_orbital_state}", animationTypeState(currentType, AnimationType.ORBITAL_CONVERGENCE));
         placeholders.put("{animation_void_rift_state}", animationTypeState(currentType, AnimationType.VOID_RIFT));
+        placeholders.put("{animation_carousel_state}", animationTypeState(currentType, AnimationType.WORLD_CAROUSEL));
+        placeholders.put("{animation_scroll_state}", animationTypeState(currentType, AnimationType.WORLD_SCROLL));
         placeholders.put("{animation_meteor_state}", animationTypeState(currentType, AnimationType.METEOR_JUDGMENT));
         placeholders.put("{animation_instant_state}", animationTypeState(currentType, AnimationType.INSTANT));
 
@@ -557,6 +559,29 @@ public class GuiManager {
         }
         player.openInventory(inventory);
         return true;
+    }
+
+    public void openWorldDrawEditor(Player player, Crate crate) {
+        openWorldDrawEditor(player, crate, WorldDrawMenu.MAIN);
+    }
+
+    public void openWorldDrawEditor(Player player, Crate crate, WorldDrawMenu menu) {
+        String id = menu.id();
+        GuiConfig config = configManager.getGuiConfig(id);
+        if (config == null) {
+            plugin.getLanguageManager().send(player, "admin-world-settings-error");
+            return;
+        }
+        Map<String, String> values = new HashMap<>();
+        for (WorldDrawOption option : WorldDrawOption.values()) {
+            Object value = option.value(crate);
+            values.put("{" + option.key() + "}", value instanceof Boolean flag ? yesNo(flag) : value.toString());
+        }
+        CrateGuiHolder holder = new CrateGuiHolder(GuiType.ADMIN_CRATE_EDIT, crate);
+        holder.setData("edit_world_draw", menu);
+        Inventory inventory = renderer.createConfiguredInventory(id, holder, "<!i><dark_gray>世界动画设置", 45, values);
+        renderer.placeFixedItemsWithPlaceholders(inventory, config, player, crate, values);
+        player.openInventory(inventory);
     }
 
     private boolean openConfiguredMultiOpenEditGui(Player player, Crate crate) {
@@ -1415,6 +1440,11 @@ public class GuiManager {
                 .glow(currentType == AnimationType.METEOR_JUDGMENT)
                 .build();
         inventory.setItem(28, meteor);
+        inventory.setItem(43, new ItemBuilder(Material.COMPARATOR).name("<!i><gold>世界动画设置").build());
+        inventory.setItem(37, new ItemBuilder(Material.ENDER_PEARL).name("<!i><aqua>立体环形轮盘")
+                .lore(List.of(animationTypeState(currentType, AnimationType.WORLD_CAROUSEL))).build());
+        inventory.setItem(41, new ItemBuilder(Material.HOPPER).name("<!i><gold>纵向滚动抽奖")
+                .lore(List.of(animationTypeState(currentType, AnimationType.WORLD_SCROLL))).build());
 
         // 无动画
         ItemStack instant = new ItemBuilder(Material.FEATHER)
@@ -1481,7 +1511,7 @@ public class GuiManager {
                 .name("<!i><gold>动画设置说明")
                 .lore(List.of(
                         "<!i><gray>主动画和物理动画可以同时开启",
-                        "<!i><gray>星轨动画使用玩家独立展示实体",
+                        "<!i><gray>环形轮盘和纵向滚动可设置公开或私人展示",
                         "",
                         "<!i><aqua>GUI动画: <!i><white>在玩家界面中显示",
                         "<!i><aqua>物理动画: <!i><white>在宝箱上方显示",

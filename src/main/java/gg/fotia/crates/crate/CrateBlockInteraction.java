@@ -52,6 +52,7 @@ public final class CrateBlockInteraction {
             return;
         }
         if (action == Action.RIGHT_CLICK_BLOCK) {
+            if (player.isSneaking() && plugin.getCratePresentationManager().skip(player, location)) return;
             if (!crateOpenService.hasOpenPermission(player, crate)) {
                 plugin.getLanguageManager().send(player, "no-permission");
                 return;
@@ -85,7 +86,7 @@ public final class CrateBlockInteraction {
                 return;
             }
 
-            if (crateLocation.getTarget() != null) {
+            if (crateLocation.getTarget() != null || crate.isWorldDraw()) {
                 plugin.getGuiManager().openPlacedPreview(player, crate, location, 0);
             } else {
                 plugin.getGuiManager().openPreview(player, crate);
@@ -105,28 +106,7 @@ public final class CrateBlockInteraction {
             return;
         }
 
-        CrateOpenService.OpenAttempt openAttempt;
-        try {
-            openAttempt = crateOpenService.prepareOpen(player, crate);
-            if (!openAttempt.isSuccess()) {
-                plugin.getOpenSessionManager().finish(playerUuid);
-                crateOpenService.sendOpenFailure(player, crate, openAttempt.failureReason());
-                return;
-            }
-
-            String publicName = gg.fotia.basictool.bridge.PaperNickBridge.name("FotiaCrates", player);
-            crateOpenService.commitOpen(player, openAttempt, () -> {
-                RewardResult result = openAttempt.rewardResult();
-                Runnable delivery = () -> crateOpenService.deliverRewardSafely(playerUuid, publicName, crate,
-                        result, crateLocation, () -> plugin.getOpenSessionManager().finish(playerUuid));
-                plugin.getCratePresentationManager().play(playerUuid, crate, java.util.List.of(result.getDisplayReward()),
-                        crateLocation, true, true, delivery);
-            }, () -> plugin.getOpenSessionManager().finish(playerUuid));
-        } catch (RuntimeException exception) {
-            // 同步段抛异常时必须释放会话，否则该玩家将被永久拦截
-            plugin.getOpenSessionManager().finish(playerUuid);
-            throw exception;
-        }
+        crateOpenService.openSingle(player, crate, crateLocation);
     }
 
     private void handleShiftRightOpen(Player player, Crate crate, Location location) {

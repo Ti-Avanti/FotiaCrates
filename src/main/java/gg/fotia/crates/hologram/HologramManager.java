@@ -30,6 +30,7 @@ public class HologramManager {
     // 定时更新任务
     private BukkitTask updateTask;
     private final Map<UUID, Set<String>> playerLocations = new HashMap<>();
+    private final Map<UUID, String> privateDraws = new HashMap<>();
     private final Map<String, Integer> hiddenLocations = new HashMap<>();
     private final HologramUpdateQueue updateQueue;
     private int updateInterval;
@@ -204,7 +205,7 @@ public class HologramManager {
     private void updateOrCreatePlayerHologram(Location location, Crate crate, Player player,
                                              java.util.function.ToIntFunction<String> keyCounts) {
         String key = getLocationKey(location);
-        if (hiddenLocations.containsKey(key)) return;
+        if (hiddenLocations.containsKey(key) || key.equals(privateDraws.get(player.getUniqueId()))) return;
         playerLocations.computeIfAbsent(player.getUniqueId(), ignored -> new HashSet<>()).add(key);
         Map<UUID, PlayerHologram> playerMap = playerHolograms.computeIfAbsent(key, k -> new HashMap<>());
 
@@ -314,6 +315,23 @@ public class HologramManager {
     /**
      * 临时隐藏全息显示（开箱时）
      */
+    public void hideForDraw(UUID player, Location location) {
+        String key = getLocationKey(location);
+        privateDraws.put(player, key);
+        var holograms = playerHolograms.get(key);
+        if (holograms != null) removeDisplay(holograms.remove(player));
+    }
+
+    public void restoreAfterDraw(UUID player, Location location, String crateId) {
+        privateDraws.remove(player, getLocationKey(location));
+        if (!plugin.isEnabled() || !plugin.getCrateManager().isLocationSet(location)) return;
+        Player viewer = plugin.getServer().getPlayer(player);
+        if (viewer != null && viewer.getWorld().equals(location.getWorld())
+                && location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
+            updateHologramForPlayer(viewer, location, crateId);
+        }
+    }
+
     public void hideHologram(Location location) {
         if (location == null || location.getWorld() == null) return;
         hiddenLocations.merge(getLocationKey(location), 1, Integer::sum);

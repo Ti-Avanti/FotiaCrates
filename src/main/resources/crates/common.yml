@@ -105,12 +105,87 @@ animation:
   template: default
   # 动画类型: ROULETTE(轮盘), CARD_REVEAL(动态翻牌), ORBITAL_CONVERGENCE(星轨汇聚)
   # VOID_RIFT(虚空裂隙), METEOR_JUDGMENT(流星裁决), INSTANT(即时)
+  # WORLD_CAROUSEL(立体环形轮盘，建议10秒), WORLD_SCROLL(纵向滚动抽奖，建议6秒)
   # CSGO/PHYSICAL/TRIPLE_REEL 为旧版兼容值，TRIPLE_REEL 会自动迁移为 CARD_REVEAL
   type: ROULETTE
-  # 持续时间(秒)
+  # 动画时长（秒）。环形轮盘和纵向滚动沿用原来的滚动节奏，结果展示时间单独设置。
   duration: 8
   # 抽奖GUI标题（留空则使用全局配置）
   title: "<!i><dark_gray>普通宝箱抽奖中..."
+
+  # 以下设置仅用于 WORLD_CAROUSEL 和 WORLD_SCROLL。两者使用自己的音效、粒子和物品展示。
+  world:
+    # 公开时附近玩家可以看到全过程。关闭后仅抽奖者可见。
+    public: true
+    # 独占时，同一位置须等上一轮结束再点击。关闭后多人可同时抽奖，是否公开由上方单独控制。
+    exclusive: true
+    # 动画仍在宝箱上方。开启时，奖品、指针、圆环和文字分别朝向每名观看者。
+    # 关闭后固定为首位抽奖者开箱时的方向。公开和私人模式均可使用。
+    follow-viewer: true
+    show-player-name: true
+    player-name-format: "<!i><gold>{player} 正在抽奖"
+    display-spacing: 4.0 # 多人同时公开展示的横向间隔，单位为格
+    skip:
+      enabled: true # 本人潜行右键正在抽奖的宝箱或空气，提前结算
+    view-distance: 32
+    height: 2.1
+    speed: 1.0
+    scale: 1.0
+    # 每页结果展示秒数（0.5 到 30），调整此值不改变滚动速度。
+    # 单抽展示一页，十连抽分两页。默认每页 5 秒，压轴展示另计。
+    result-duration: 5
+    result:
+      scale: 1.55
+      glow: true
+      rarity-sparks: true # 揭晓时按稀有度颜色绽放粒子
+      show-name: true
+      show-chance: true
+      # 准星对准已揭晓的奖品时，在右侧显示物品 Lore。每位观看者独立可见，移开后隐藏。
+      # 物品没有 Lore 时使用展示图标的 Lore，两者都没有则不显示。
+      hover-lore: true
+      name-format: "<!i>{reward}"
+      chance-format: "<!i><yellow>{chance}"
+    # 锁定时的脉冲次数，按稀有度 ID 设置，范围 1 到 3。其他稀有度默认 1 次。
+    rarity-pulses:
+      epic: 2
+      legendary: 2
+      mythic: 3
+    carousel:
+      item-count: 10
+      radius: 1.6
+      show-ring: true
+      ring-color: "#FFFFFF"
+      ring-animation:
+        enabled: true # 关闭后保留静态圆环，隐藏整个圆环请关闭 show-ring
+        rotate: true
+        rotation-speed: 1.0 # 旋转和流光速度倍率，0.1 到 3
+        flowing-light: true
+        light-color: "#FFD45A"
+        pulse-scale: 0.08 # 呼吸缩放幅度，0 到 0.25
+        lock-scale: 0.85 # 锁定半径倍率，0.65 到 1
+        burst-scale: 1.7 # 揭晓扩散倍率，1 到 2.5
+        rarity-color: true # 锁定时使用奖励稀有度颜色
+    scroll:
+      direction: DOWN # DOWN 向下，UP 向上
+      visible-items: 3
+      left-arrow: "<!i><gold>▶"
+      right-arrow: "<!i><gold>◀"
+      pointer-animation:
+        enabled: true # 关闭后保留静态指针
+        pulse-distance: 0.12 # 回弹距离，0 到 0.3，随物品缩放
+        lock-distance: 0.22 # 锁定时向内移动距离，0 到 0.32
+        lock-scale: 1.4 # 锁定放大倍率，1 到 2
+        rarity-color: true # 锁定时使用奖励稀有度颜色
+        burst: true # 揭晓时向两侧弹开并淡出
+    # 开始、滚动、停下和揭晓。音效使用资源键，留空关闭。
+    # 粒子支持无需额外数据的类型及按稀有度着色的 DUST。count 为数量，spread 为扩散范围。
+    effects:
+      intro: { sound: "block.beacon.activate", volume: 0.65, pitch: 1.4, particle: END_ROD, count: 12, spread: 0.32 }
+      spin: { sound: "block.note_block.hat", volume: 0.65, pitch: 1.45, particle: "", count: 0, spread: 0.08 }
+      lock: { sound: "block.amethyst_block.chime", volume: 0.65, pitch: 1.2, particle: END_ROD, count: 6, spread: 0.24 }
+      pop: { sound: "block.note_block.bell", volume: 0.65, pitch: 1.25, particle: "", count: 0, spread: 0.1 }
+      best: { sound: "ui.toast.challenge_complete", volume: 0.65, pitch: 1.4, particle: FIREWORK, count: 35, spread: 0.5 }
+      reveal: { sound: "entity.player.levelup", volume: 0.65, pitch: 1.1, particle: FIREWORK, count: 26, spread: 0.42 }
 
 # 物理动画设置（在宝箱上方显示滚动物品）
 physical-animation:
@@ -215,9 +290,18 @@ multi-open:
   enabled: true
   # 最大连抽数量
   max: 10
-  # 翻牌动画逐张揭示整批奖励，其他动画展示首抽，结束后显示全部结果
+  # 开启后连抽播放一次动画。翻牌逐张揭示，环形轮盘和纵向滚动分批展示，其他动画展示首抽。
   animation:
     enabled: false
+    # 以下仅影响环形轮盘和纵向滚动的连抽展示，不改变发奖。
+    items-per-page: 5 # 每页 1 到 6 件
+    reveal-interval: 0.3 # 逐件出现的秒数，0 表示同时出现。展示时间过短时自动缩短间隔。
+    merge-duplicates: false # 按奖励 ID 合并并标注次数
+    highlight-best: true # 最后展示稀有度最高的一件，同级取最先抽到的
+    highlight-duration: 3 # 压轴展示秒数，0.5 到 30
+    page-format: "<!i><gray>第 {page}/{pages} 页"
+    count-format: "<!i><gold> ×{count}"
+    highlight-format: "<!i><gold>✦ 本次最稀有 ✦"
 
 # 奖励列表
 rewards:

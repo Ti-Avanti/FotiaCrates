@@ -24,11 +24,11 @@ final class CraftEngineLids {
 
     CraftEngineLids(FotiaCrates plugin) { this.plugin = plugin; }
 
-    void open(Location location, String id, CraftEngineSettings settings) {
+    void open(Location location, String id, CraftEngineSettings settings, boolean hold) {
         if (!set(location, id, settings, true)) return;
-        var task = plugin.getServer().getScheduler().runTaskLater(plugin, () -> close(location), settings.ticks());
+        var task = hold ? null : plugin.getServer().getScheduler().runTaskLater(plugin, () -> close(location), settings.ticks());
         var previous = active.put(location, new OpenLid(id, settings, task));
-        if (previous != null) previous.task().cancel();
+        if (previous != null && previous.task() != null) previous.task().cancel();
     }
 
     void restore(Location location, String id, CraftEngineSettings settings) {
@@ -38,7 +38,7 @@ final class CraftEngineLids {
     void close(Location location) {
         OpenLid lid = active.remove(location);
         if (lid == null) return;
-        lid.task().cancel();
+        if (lid.task() != null) lid.task().cancel();
         set(location, lid.id(), lid.settings(), false);
     }
 

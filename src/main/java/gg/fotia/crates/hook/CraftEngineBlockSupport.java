@@ -107,11 +107,20 @@ public final class CraftEngineBlockSupport implements CraftEngineAccess {
 
     @Override
     public void open(Location location, CraftEngineSettings settings) {
+        open(location, settings, false);
+    }
+
+    @Override
+    public void openUntilClosed(Location location, CraftEngineSettings settings) {
+        open(location, settings, true);
+    }
+
+    private void open(Location location, CraftEngineSettings settings, boolean hold) {
         if (settings.property().isEmpty()) return;
         var placed = plugin.getCrateManager().getLocationAt(location);
         if (placed != null && placed.getTarget() != null && placed.getTarget().entityId() == null
                 && plugin.getCrateManager().matchesPlacedCrate(location, placed)) {
-            lids.open(blockPosition(location), placed.getTarget().id(), settings);
+            lids.open(blockPosition(location), placed.getTarget().id(), settings, hold);
         }
     }
 

@@ -1,0 +1,96 @@
+title: "<!i><dark_gray>圆环动效设置"
+size: 36
+fill:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+items:
+  ring_show_ring:
+    slot: 10
+    material: ENDER_EYE
+    name: "<!i><aqua>显示圆环 <white>{ring_show_ring}"
+    lore:
+      - "<!i><gray>关闭后隐藏整个圆环。"
+      - "<!i><yellow>点击切换"
+    action: set_ring_show_ring
+  ring_enabled:
+    slot: 11
+    material: LEVER
+    name: "<!i><aqua>圆环动效 <white>{ring_enabled}"
+    lore:
+      - "<!i><gray>关闭后保留静态圆环。"
+      - "<!i><yellow>点击切换"
+    action: set_ring_enabled
+  ring_rotate:
+    slot: 12
+    material: CLOCK
+    name: "<!i><aqua>圆环旋转 <white>{ring_rotate}"
+    lore:
+      - "<!i><gray>旋转速度跟随奖品逐渐减慢。"
+      - "<!i><yellow>点击切换"
+    action: set_ring_rotate
+  ring_rotation_speed:
+    slot: 13
+    material: REPEATER
+    name: "<!i><aqua>旋转速度 <white>{ring_rotation_speed}"
+    lore:
+      - "<!i><gray>圆环与流光的速度倍率。"
+      - "<!i><yellow>左键 +0.1 / 右键 -0.1"
+    action: set_ring_rotation_speed
+  ring_flowing_light:
+    slot: 14
+    material: GLOWSTONE_DUST
+    name: "<!i><aqua>追逐流光 <white>{ring_flowing_light}"
+    lore:
+      - "<!i><gray>两道亮色沿圆环移动。"
+      - "<!i><yellow>点击切换"
+    action: set_ring_flowing_light
+  ring_pulse_scale:
+    slot: 15
+    material: SLIME_BALL
+    name: "<!i><aqua>呼吸幅度 <white>{ring_pulse_scale}"
+    lore:
+      - "<!i><gray>设为 0 关闭滚动时的呼吸缩放。"
+      - "<!i><yellow>左键 +0.01 / 右键 -0.01"
+    action: set_ring_pulse_scale
+  ring_lock_scale:
+    slot: 16
+    material: PISTON
+    name: "<!i><aqua>锁定倍率 <white>{ring_lock_scale}"
+    lore:
+      - "<!i><gray>中奖时圆环收缩至原半径的比例。"
+      - "<!i><yellow>左键 +0.05 / 右键 -0.05"
+    action: set_ring_lock_scale
+  ring_burst_scale:
+    slot: 22
+    material: FIREWORK_STAR
+    name: "<!i><aqua>扩散倍率 <white>{ring_burst_scale}"
+    lore:
+      - "<!i><gray>揭晓时圆环扩散至原半径的倍数。"
+      - "<!i><yellow>左键 +0.1 / 右键 -0.1"
+    action: set_ring_burst_scale
+  ring_rarity_color:
+    slot: 23
+    material: GLOW_INK_SAC
+    name: "<!i><aqua>稀有度变色 <white>{ring_rarity_color}"
+    lore:
+      - "<!i><gray>锁定时跟随奖品稀有度变色。"
+      - "<!i><yellow>点击切换"
+    action: set_ring_rarity_color
+  back:
+    slot: 27
+    material: ARROW
+    name: "<!i><red>返回世界动画设置"
+    action: back
+  preview:
+    slot: 30
+    material: ENDER_PEARL
+    name: "<!i><green>试播环形轮盘"
+    lore: ["<!i><gray>仅自己可见，不扣费、不发奖，不切换宝箱动画。"]
+    action: preview_animation
+  preview_batch:
+    slot: 32
+    material: ENDER_CHEST
+    name: "<!i><gold>试播十连抽"
+    lore: ["<!i><gray>使用本页动效模拟十次结果。"]
+    action: preview_batch

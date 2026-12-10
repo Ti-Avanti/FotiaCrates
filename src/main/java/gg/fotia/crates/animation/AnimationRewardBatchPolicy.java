@@ -12,7 +12,7 @@ public final class AnimationRewardBatchPolicy {
             return List.of();
         }
         List<T> rewards = List.copyOf(preparedRewards);
-        return type != null && type.templateFamily() == AnimationType.CARD_REVEAL
+        return type != null && (type.isWorldDraw() || type.templateFamily() == AnimationType.CARD_REVEAL)
                 ? rewards
                 : List.of(rewards.get(0));
     }
