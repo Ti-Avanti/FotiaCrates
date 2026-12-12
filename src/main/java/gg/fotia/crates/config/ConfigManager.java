@@ -340,6 +340,14 @@ public class ConfigManager {
                 config.getString("performance.pending-rewards.delivery-error-policy", "RETRY"));
     }
 
+    public long getPointsTimeoutTicks() {
+        return 20L * Math.max(1, Math.min(300, config.getInt("payments.points-timeout-seconds", 15)));
+    }
+
+    public int getWorldDrawDetailDistance() {
+        return Math.max(0, config.getInt("performance.world-draw.detail-distance", 16));
+    }
+
     public int getMultiOpenHardLimit() {
         return Math.max(1, config.getInt("performance.multi-open.hard-limit", 100));
     }

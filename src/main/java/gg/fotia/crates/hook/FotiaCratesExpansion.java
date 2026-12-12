@@ -104,8 +104,8 @@ public class FotiaCratesExpansion extends PlaceholderExpansion {
             return "0";
         }
 
-        int currentCount = plugin.getPityManager().getPityCount(playerUuid, crateId);
-        return String.valueOf(crate.getRemainingToNextPity(currentCount));
+        var next = plugin.getPityManager().nextPity(playerUuid, crate);
+        return next == null ? "0" : String.valueOf(next.remaining());
     }
 
     private int getKeysForCrate(Player player, String crateId, String type) {

@@ -121,8 +121,16 @@ key-distribution:
   # 是否允许给全部历史玩家发放物理钥匙；离线玩家将在登录后领取
   pending-physical-delivery: true
 
+# 点券支付
+payments:
+  # 等待扣款回执的最长秒数（1 到 300）。超时会取消抽奖并退还钥匙，迟到的扣款按原订单退款。
+  points-timeout-seconds: 15
+
 # 性能保护设置
 performance:
+  world-draw:
+    # 公开抽奖时，距离超过此值的旁观者隐藏轮盘装饰光环（方块）。0 为始终显示，抽奖本人不受影响。
+    detail-distance: 16
   models:
     # 模型健康检查间隔，单位为 tick
     health-check-interval-ticks: 100

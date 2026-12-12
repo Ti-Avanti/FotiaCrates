@@ -41,7 +41,7 @@ final class WorldDrawMarkers {
         } else {
             String[] symbols = {settings.scroll().left(), settings.scroll().right()};
             for (int i = 0; i < symbols.length; i++) {
-                if (!symbols[i].isBlank()) arrows[i] = scene.marker(MessageUtil.parse(symbols[i]), true);
+                if (!symbols[i].isBlank()) arrows[i] = scene.marker(MessageUtil.parse(symbols[i]), true, false);
             }
         }
         draw(0);

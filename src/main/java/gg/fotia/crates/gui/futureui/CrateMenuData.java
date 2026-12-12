@@ -69,7 +69,7 @@ final class CrateMenuData {
                 Reward reward = s.view.equals("results") ? s.results.get(i).getActualReward() : rewards.get(i);
                 value.putAll(reward(s.crate, reward, nameWidth).values());
                 String detail = s.view.equals("results") ? "#" + (i + 1) : switch (s.crate.getPreviewChanceDisplayMode()) {
-                    case PERCENTAGE -> RewardProbability.format(RewardProbability.percentage(reward, rewards));
+                    case PERCENTAGE -> RewardProbability.format(RewardProbability.percentage(reward, s.crate.getTotalRewardWeight()));
                     case WEIGHT -> RewardProbability.formatWeight(reward.getChance());
                     case HIDDEN -> "";
                 };
@@ -101,11 +101,9 @@ final class CrateMenuData {
         v.put("reel-position", s.reelPosition); v.put("reel-direction", settings.direction());
         v.put("history-other", s.historyTarget != null && !s.historyTarget.equals(p.getUniqueId()));
         v.put("history-name", clipped(s.historyName, s.compact ? 72 : 153));
-        Crate.PityTier tier = null; int pity = 0;
-        if (s.crate != null && s.crate.isPityEnabled()) for (var candidate : s.crate.getPityTiers()) {
-            int current = plugin.getPityManager().getTierCount(p.getUniqueId(), s.crate.getId(), candidate);
-            if (tier == null || candidate.getCount() - current < tier.getCount() - pity) { tier = candidate; pity = current; }
-        }
+        var progress = plugin.getPityManager().nextPity(p.getUniqueId(), s.crate);
+        var tier = progress == null ? null : progress.tier();
+        int pity = progress == null ? 0 : progress.count();
         v.put("has-pity", tier != null); v.put("pity", pity); v.put("pity-target", tier == null ? 0 : tier.getCount());
         v.put("pity-progress", tier == null ? 0 : Math.min(1, (double) pity / tier.getCount()));
         v.put("pity-rarity", tier == null ? Component.empty() : clipped(plugin.getConfigManager().getRarityDisplayName(tier.getRarity()), 100));

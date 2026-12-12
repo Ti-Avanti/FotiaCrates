@@ -221,7 +221,7 @@ public class GuiManager {
                     && collectedRewardIds.contains(reward.getId());
             ItemStack rewardItem = createRewardPreviewItem(
                     player, reward,
-                    rewards,
+                    crate.getTotalRewardWeight(),
                     crate.getPreviewChanceDisplayMode(),
                     rewardDisplay,
                     obtained ? crate.getObtainedRewardIcon() : null
@@ -342,7 +342,7 @@ public class GuiManager {
             if (slotIndex >= contentSlots.size()) break;
 
             int slot = contentSlots.get(slotIndex);
-            ItemStack rewardItem = createEditorRewardItem(player, reward, crate.getRewards(), false);
+            ItemStack rewardItem = createEditorRewardItem(player, reward, crate.getTotalRewardWeight(), false);
             inventory.setItem(slot, rewardItem);
             slotIndex++;
         }
@@ -800,7 +800,7 @@ public class GuiManager {
         placeholders.put("{reward_item_count}", String.valueOf(totalItems));
         placeholders.put("{command_count}", String.valueOf(commands.size()));
         placeholders.put("{chance}", RewardProbability.formatWeight(reward.getChance()));
-        placeholders.put("{probability}", RewardProbability.format(RewardProbability.percentage(reward, crate.getRewards())));
+        placeholders.put("{probability}", RewardProbability.format(RewardProbability.percentage(reward, crate.getTotalRewardWeight())));
         placeholders.put("{rarity}", getRarityDisplayName(reward.getRarity()));
         placeholders.put("{broadcast}", yesNo(reward.shouldBroadcast()));
         placeholders.put("{display_name}", reward.getDisplayName());
@@ -964,7 +964,7 @@ public class GuiManager {
         for (int i = 0; i < rewardSlots.size(); i++) {
             int rewardIndex = startIndex + i;
             if (rewardIndex < rewards.size()) {
-                inventory.setItem(rewardSlots.get(i), createEditorRewardItem(player, rewards.get(rewardIndex), rewards, true));
+                inventory.setItem(rewardSlots.get(i), createEditorRewardItem(player, rewards.get(rewardIndex), crate.getTotalRewardWeight(), true));
             }
         }
         player.openInventory(inventory);
@@ -1117,7 +1117,7 @@ public class GuiManager {
     /**
      * 创建奖励预览物品
      */
-    private ItemStack createRewardPreviewItem(Player player, Reward reward, List<? extends Reward> rewards,
+    private ItemStack createRewardPreviewItem(Player player, Reward reward, double totalWeight,
                                               PreviewChanceDisplayMode displayMode,
                                               RewardPreviewDisplayConfig displayConfig,
                                               UniqueDrawSettings.ObtainedIcon obtainedIcon) {
@@ -1130,7 +1130,7 @@ public class GuiManager {
                 resolvedConfig,
                 displayMode,
                 reward,
-                rewards,
+                totalWeight,
                 getRarityColor(reward.getRarity()) + getRarityDisplayName(reward.getRarity())
         ).stream().map(MessageUtil::parse).toList();
         List<Component> lore = new ArrayList<>();
@@ -1195,11 +1195,11 @@ public class GuiManager {
     /**
      * 创建管理界面的奖励物品
      */
-    private ItemStack createEditorRewardItem(Player player, Reward reward, List<Reward> rewards, boolean manager) {
+    private ItemStack createEditorRewardItem(Player player, Reward reward, double totalWeight, boolean manager) {
         GuiConfig config = configManager.getGuiConfig(manager ? "admin_reward_manager" : "admin_crate_edit");
         RewardPreviewDisplayConfig display = config == null
                 ? RewardPreviewDisplayConfig.editorDefaults(manager) : config.getRewardPreviewDisplay();
-        return createRewardPreviewItem(player, reward, rewards, PreviewChanceDisplayMode.PERCENTAGE, display, null);
+        return createRewardPreviewItem(player, reward, totalWeight, PreviewChanceDisplayMode.PERCENTAGE, display, null);
     }
 
     /**
@@ -1730,7 +1730,7 @@ public class GuiManager {
         ItemStack chance = new ItemBuilder(Material.PAPER)
                 .name("<!i><yellow>权重: " + RewardProbability.formatWeight(reward.getChance()))
                 .lore(List.of(
-                        "<!i><gray>玩家展示概率: <!i><white>" + RewardProbability.format(RewardProbability.percentage(reward, crate.getRewards())),
+                        "<!i><gray>玩家展示概率: <!i><white>" + RewardProbability.format(RewardProbability.percentage(reward, crate.getTotalRewardWeight())),
                         "<!i><gray>用于计算此奖励的相对掉落概率",
                         "",
                         "<!i><yellow>左键 +1  |  右键 -1",
@@ -2244,7 +2244,7 @@ public class GuiManager {
 
             if (rewardIndex < rewards.size()) {
                 Reward reward = rewards.get(rewardIndex);
-                inventory.setItem(slot, createEditorRewardItem(player, reward, rewards, true));
+                inventory.setItem(slot, createEditorRewardItem(player, reward, crate.getTotalRewardWeight(), true));
             }
             // 空槽位保持背景
         }

@@ -50,6 +50,33 @@ public class PityManager {
                 uuid, PityProgressKey.stableKey(crateId, tier));
     }
 
+    public record Progress(Crate.PityTier tier, int count) {
+        public int remaining() { return Math.max(0, tier.getCount() - count); }
+    }
+
+    /** 展示和实际触发均按各档独立进度判断，读取占位符时不写入迁移数据。 */
+    public Progress nextPity(UUID player, Crate crate) {
+        if (crate == null || !crate.isPityEnabled()) return null;
+        var data = plugin.getAsyncPlayerDataManager();
+        String id = crate.getId();
+        Progress next = null;
+        for (var tier : crate.getPityTiers()) {
+            int count;
+            if (data.hasPityCount(player, PityProgressKey.stableKey(id, tier))) {
+                count = getTierCount(player, id, tier);
+            } else {
+                String legacy = PityProgressKey.legacyKey(id, tier.getCount());
+                count = !data.hasPityCount(player, PityProgressKey.migrationMarkerKey(id)) && data.hasPityCount(player, legacy)
+                        ? data.getPityCount(player, legacy) : getPityCount(player, id) % tier.getCount();
+            }
+            Progress candidate = new Progress(tier, count);
+            if (next == null || candidate.remaining() < next.remaining()
+                    || (candidate.remaining() == next.remaining()
+                    && crate.isRarityHigherOrEqual(tier.getRarity(), next.tier().getRarity()))) next = candidate;
+        }
+        return next;
+    }
+
     public void setTierCount(UUID uuid, String crateId, Crate.PityTier tier, int count) {
         plugin.getAsyncPlayerDataManager().setPityCount(
                 uuid, PityProgressKey.stableKey(crateId, tier), count);

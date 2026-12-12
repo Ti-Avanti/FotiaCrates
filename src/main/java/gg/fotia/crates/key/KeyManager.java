@@ -299,24 +299,30 @@ public class KeyManager {
      * 移除玩家的物理钥匙
      */
     public boolean removePhysicalKeys(Player player, String keyId, int amount) {
-        int remaining = amount;
-        ItemStack[] contents = player.getInventory().getContents();
+        return new PhysicalKeyInventory(player.getInventory(), this::readKeyId).remove(keyId, amount);
+    }
 
-        for (int i = 0; i < contents.length && remaining > 0; i++) {
-            ItemStack item = contents[i];
-            if (item != null && keyId.equals(readKeyId(item))) {
-                int itemAmount = item.getAmount();
-                if (itemAmount <= remaining) {
-                    player.getInventory().setItem(i, null);
-                    remaining -= itemAmount;
-                } else {
-                    item.setAmount(itemAmount - remaining);
-                    remaining = 0;
-                }
+    /** 保持原有顺序，每种钥匙先扣虚拟再扣实体。调用方持有本轮快照以便失败时回滚。 */
+    public boolean takeForCrate(Player player, String crateId, int count, List<String> physicalKeys) {
+        if (count == 0) return true;
+        var id = player.getUniqueId();
+        PhysicalKeyInventory inventory = null;
+        for (Key key : getKeysForCrate(crateId)) {
+            String keyId = key.getId();
+            int virtual = Math.min(count, getVirtualKeys(id, keyId));
+            if (virtual > 0 && !removeVirtualKeys(id, keyId, virtual)) return false;
+            count -= virtual;
+            if (count == 0) return true;
+            if (inventory == null) inventory = new PhysicalKeyInventory(player.getInventory(), this::readKeyId);
+            int physical = Math.min(count, inventory.count(keyId));
+            if (physical > 0) {
+                if (!inventory.remove(keyId, physical)) return false;
+                physicalKeys.addAll(Collections.nCopies(physical, keyId));
+                count -= physical;
+                if (count == 0) return true;
             }
         }
-
-        return remaining == 0;
+        return false;
     }
 
     /**

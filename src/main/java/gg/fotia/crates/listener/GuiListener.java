@@ -2098,10 +2098,7 @@ public class GuiListener implements Listener {
                     }
                 }
             }
-            case "reload" -> {
-                plugin.reload();
-                plugin.sendReloadResult(player);
-            }
+            case "reload" -> plugin.reload(player);
             case "back" -> {
                 if (holder.getGuiType() == GuiType.ADMIN_CRATE_EDIT) {
                     plugin.getGuiManager().openAdminGui(player);

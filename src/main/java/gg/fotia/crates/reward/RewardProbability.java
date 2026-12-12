@@ -19,10 +19,11 @@ public final class RewardProbability {
             return 0.0;
         }
 
-        double totalWeight = totalWeight(rewards);
-        if (totalWeight <= 0.0) {
-            return 0.0;
-        }
+        return percentage(reward, totalWeight(rewards));
+    }
+
+    public static double percentage(Reward reward, double totalWeight) {
+        if (reward == null || totalWeight <= 0.0 || !Double.isFinite(totalWeight)) return 0.0;
 
         return positiveWeight(reward.getChance()) / totalWeight * 100.0;
     }
@@ -54,23 +55,26 @@ public final class RewardProbability {
         }
 
         double totalWeight = totalWeight(rewards);
-        if (totalWeight <= 0.0) {
-            return rewards.get(rewards.size() - 1);
-        }
+        if (totalWeight <= 0.0 || !Double.isFinite(totalWeight)) return null;
 
         double roll = random.nextDouble() * totalWeight;
         double cumulative = 0.0;
+        Reward lastEligible = null;
         for (Reward reward : rewards) {
-            cumulative += positiveWeight(reward.getChance());
+            double weight = positiveWeight(reward.getChance());
+            if (weight == 0) continue;
+            lastEligible = reward;
+            cumulative += weight;
             if (roll < cumulative) {
                 return reward;
             }
         }
 
-        return rewards.get(rewards.size() - 1);
+        // 浮点舍入也不能把奖品落到权重为零的末项。
+        return lastEligible;
     }
 
-    private static double totalWeight(List<? extends Reward> rewards) {
+    public static double totalWeight(List<? extends Reward> rewards) {
         if (rewards == null) {
             return 0.0;
         }

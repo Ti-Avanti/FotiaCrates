@@ -12,10 +12,10 @@ public final class OptimizationSettings {
     public static boolean installDefaults(FileConfiguration config) {
         if (config.getDefaults() == null) return false;
         boolean changed = false;
-        for (String path : List.of("hologram.update-interval-ticks", "hologram.max-updates-per-tick",
+        for (String path : List.of("payments.points-timeout-seconds", "hologram.update-interval-ticks", "hologram.max-updates-per-tick",
                 "persistence.player-load.retry-delay-ticks", "persistence.player-load.max-retry-delay-ticks",
                 "persistence.configuration.write-delay-ticks", "persistence.configuration.retry-delay-ticks",
-                "performance.multi-open.delivery-batch-size", "performance.models.fotiamodel-visibility-interval-ticks")) {
+                "performance.world-draw.detail-distance", "performance.multi-open.delivery-batch-size", "performance.models.fotiamodel-visibility-interval-ticks")) {
             if (!config.isSet(path) && config.getDefaults().contains(path)) {
                 config.set(path, config.getDefaults().get(path));
                 config.setComments(path, config.getDefaults().getComments(path));

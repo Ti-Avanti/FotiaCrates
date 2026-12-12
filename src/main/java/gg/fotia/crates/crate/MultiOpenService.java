@@ -76,8 +76,8 @@ public final class MultiOpenService {
                     }
                 });
 
-        // 合并提交：回滚时数据快照取首抽（整批开始前），物理钥匙退还取全批消耗并集
-        crateOpenService.commitOpen(player, CrateOpenService.OpenAttempt.mergeForCommit(openAttempts), quote, () -> {
+        // 只按实际选出的奖励数量扣款，失败时回滚到整批开始前。
+        crateOpenService.commitBatch(player, CrateOpenService.OpenAttempt.mergeForCommit(openAttempts), quote, () -> {
             try {
                 onCommitted.run();
                 if (amount > 1) {
@@ -102,6 +102,17 @@ public final class MultiOpenService {
         if (!plugin.getAsyncPlayerDataManager().isReady(player.getUniqueId())) {
             crateOpenService.sendOpenFailure(player, crate, CrateOpenService.OpenFailureReason.PLAYER_DATA_PENDING);
             return openAttempts;
+        }
+        if (!plugin.getCrateManager().areRewardItemsAvailable(crate)) {
+            crateOpenService.sendOpenFailure(player, crate, CrateOpenService.OpenFailureReason.REWARD_ITEM_UNAVAILABLE);
+            return openAttempts;
+        }
+        if (price == null) {
+            amount = Math.min(amount, plugin.getKeyManager().getTotalKeysForCrate(player, crate.getId()));
+            if (amount == 0) {
+                crateOpenService.sendMissingKeys(player, crate, 1);
+                return openAttempts;
+            }
         }
         var batchSnapshot = plugin.getAsyncPlayerDataManager().snapshot(player.getUniqueId());
         MultiOpenPermissionContext permissionContext = crateOpenService.createSelectionContext(player, crate);

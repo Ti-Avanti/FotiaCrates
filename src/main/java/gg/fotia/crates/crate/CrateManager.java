@@ -42,7 +42,10 @@ public class CrateManager {
     private final FotiaCrates plugin;
     private final CrateConfigurationStore configurationStore;
     private final Map<String, Crate> crates = new HashMap<>();
-    private final CrateLocationIndex crateLocations = new CrateLocationIndex();
+    private CrateLocationIndex crateLocations = new CrateLocationIndex();
+    private long locationRevision;
+    private int pendingLocationDeletes;
+    private boolean reloadingLocations;
     private final NamespacedKey crateBlockKey;
     private final RewardItemParser itemParser;
     private final Map<String, Set<String>> rewardItemReferences = new HashMap<>();
@@ -548,9 +551,51 @@ public class CrateManager {
     }
 
     public void loadLocations() {
-        // 正在保存时保留主线程索引，防止重载用尚未提交的旧数据覆盖新放置的位置。
-        if (!pendingLocationWrites.isEmpty()) return;
-        crateLocations.clear();
+        if (locationWritesPending()) return;
+        try {
+            installLocations(readLocations());
+        } catch (SQLException | RuntimeException exception) {
+            logLocationFailure(exception);
+        }
+    }
+
+    /** 数据库线程只构建新索引，主线程确认没有并发编辑后再一次替换。 */
+    public void reloadLocations(Runnable onLoaded, java.util.function.Consumer<String> onFailure) {
+        String busy = reloadBlocker();
+        if (busy != null) {
+            onFailure.accept(busy);
+            return;
+        }
+        long revision = locationRevision;
+        reloadingLocations = true;
+        plugin.getAsyncPlayerDataManager().executeDatabaseOperation(this::readLocations, loaded -> {
+            reloadingLocations = false;
+            String reason = reloadBlocker();
+            if (reason != null || revision != locationRevision) {
+                onFailure.accept(reason != null ? reason : "configuration-save-busy");
+                return;
+            }
+            installLocations(loaded);
+            onLoaded.run();
+        }, exception -> {
+            reloadingLocations = false;
+            logLocationFailure(exception);
+            onFailure.accept("reload-locations-failed");
+        });
+    }
+
+    private boolean locationWritesPending() {
+        return !pendingLocationWrites.isEmpty() || pendingLocationDeletes != 0;
+    }
+
+    private String reloadBlocker() {
+        if (reloadingLocations || locationWritesPending() || isConfigSavePending()
+                || plugin.getKeyManager().isConfigSavePending()) return "configuration-save-busy";
+        return plugin.getGuiManager().getRarityProbabilityEditor().isSaving() ? "rarity-probability-busy" : null;
+    }
+
+    private CrateLocationIndex readLocations() throws SQLException {
+        CrateLocationIndex loaded = new CrateLocationIndex();
         try (Connection conn = plugin.getDatabaseManager().getConnection();
              PreparedStatement stmt = conn.prepareStatement("SELECT * FROM crate_locations");
              ResultSet rs = stmt.executeQuery()) {
@@ -563,13 +608,20 @@ public class CrateManager {
                 String crateId = rs.getString("crate_id");
                 float yaw = rs.getFloat("yaw");
                 CraftEngineTarget target = CraftEngineTarget.read(rs.getString("ce_id"), rs.getString("ce_entity"));
-                crateLocations.put(new CrateLocation(world, x, y, z, crateId, yaw, target));
+                loaded.put(new CrateLocation(world, x, y, z, crateId, yaw, target));
             }
-
-            plugin.getLogger().info("Loaded " + crateLocations.size() + " crate locations.");
-        } catch (SQLException e) {
-            plugin.getLogger().severe("Failed to load crate locations: " + e.getMessage());
+            return loaded;
         }
+    }
+
+    private void installLocations(CrateLocationIndex loaded) {
+        crateLocations = loaded;
+        locationRevision++;
+        plugin.getLogger().info("Loaded " + loaded.size() + " crate locations.");
+    }
+
+    private void logLocationFailure(Exception exception) {
+        plugin.getLogger().severe("Failed to load crate locations: " + exception.getMessage());
     }
 
     public void addLocation(CrateLocation location) {
@@ -581,6 +633,7 @@ public class CrateManager {
     public void addLocationAsync(CrateLocation location, Runnable onSuccess,
                                  java.util.function.Consumer<Exception> onFailure) {
         String sql = locationUpsertSql();
+        locationRevision++;
         CrateLocation previous = crateLocations.put(location);
         Object operation = new Object();
         pendingLocationWrites.put(location, operation);
@@ -626,6 +679,7 @@ public class CrateManager {
         CrateLocation existing = getLocationAt(location);
         if (existing == null) return;
         Object operation = new Object();
+        locationRevision++;
         pendingLocationWrites.put(existing, operation);
         plugin.getAsyncPlayerDataManager().executeDatabaseOperation(() -> {
             try (Connection connection = plugin.getDatabaseManager().getConnection();
@@ -1506,6 +1560,8 @@ public class CrateManager {
         crates.remove(crateId);
         forgetRewardConfiguration(crateId);
 
+        locationRevision++;
+        pendingLocationDeletes++;
         plugin.getAsyncPlayerDataManager().executeDatabaseOperation(() -> {
             try (Connection connection = plugin.getDatabaseManager().getConnection();
                  PreparedStatement statement = connection.prepareStatement("DELETE FROM crate_locations WHERE crate_id = ?")) {
@@ -1513,7 +1569,10 @@ public class CrateManager {
                 statement.executeUpdate();
             }
             return null;
-        }, null, exception -> plugin.getLogger().severe("Failed to delete crate locations: " + exception.getMessage()));
+        }, ignored -> pendingLocationDeletes--, exception -> {
+            pendingLocationDeletes--;
+            plugin.getLogger().severe("Failed to delete crate locations: " + exception.getMessage());
+        });
 
         crateLocations.removeByCrateId(crateId);
     }

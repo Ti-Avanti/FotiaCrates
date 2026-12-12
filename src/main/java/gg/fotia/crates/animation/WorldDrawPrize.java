@@ -24,7 +24,7 @@ record WorldDrawPrize(String id, int rank, ItemStack icon, String name, String c
         String name = result.name() ? result.nameFormat().replace("{rarity_color}", rarity)
                 .replace("{reward}", reward.getDisplayName() == null || reward.getDisplayName().isBlank() ? reward.getId() : reward.getDisplayName()) : "";
         String chance = result.chance() && crate.isShowChance() ? result.chanceFormat().replace("{chance}",
-                RewardProbability.format(RewardProbability.percentage(reward, crate.getRewards()))) : "";
+                RewardProbability.format(RewardProbability.percentage(reward, crate.getTotalRewardWeight()))) : "";
         WorldPrizeLore lore = winner && result.hoverLore() ? WorldPrizeLore.read(reward, item, name) : null;
         return new WorldDrawPrize(reward.getId(), plugin.getConfigManager().getRarityIndex(reward.getRarity()),
                 item, name, chance, glow, lore);

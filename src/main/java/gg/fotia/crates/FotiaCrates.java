@@ -4,6 +4,7 @@ import gg.fotia.crates.animation.AnimationManager;
 import gg.fotia.crates.command.CrateCommand;
 import gg.fotia.crates.config.ConfigManager;
 import gg.fotia.crates.crate.CrateManager;
+import gg.fotia.crates.crate.CrateLocation;
 import gg.fotia.crates.crate.CrateBlockInteraction;
 import gg.fotia.crates.crate.CrateBlockPlacement;
 import gg.fotia.crates.hook.CustomBlockSupport;
@@ -37,6 +38,8 @@ import gg.fotia.crates.reward.settlement.RewardSettlementCoordinator;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.List;
 
 public class FotiaCrates extends JavaPlugin {
 
@@ -258,15 +261,27 @@ public class FotiaCrates extends JavaPlugin {
     }
 
     public void reload() {
+        reload(null);
+    }
+
+    public void reload(org.bukkit.command.CommandSender sender) {
+        var previousLocations = crateManager.getCrateLocations();
+        crateManager.reloadLocations(() -> {
+            applyReload(previousLocations);
+            if (sender != null) sendReloadResult(sender);
+        }, key -> {
+            if (sender != null) sender.sendMessage(languageManager.getMessage(key));
+        });
+    }
+
+    private void applyReload(List<CrateLocation> previousLocations) {
         animationManager.cancelWorldDraws();
         cratePresentationManager.cancelWorldDraws();
         craftEngine.closeAll();
-        var previousLocations = crateManager.getCrateLocations();
         configManager.loadConfigs();
         languageManager.reload();
         keyManager.reload();
         crateManager.loadCrates();
-        crateManager.loadLocations();
         guiManager.reload();
         hologramManager.reload();
         particleManager.restart();

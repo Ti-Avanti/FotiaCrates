@@ -39,6 +39,15 @@ class RewardProbabilityTest {
         assertEquals(common, RewardProbability.select(rewards, new FixedRandom(0.99)));
     }
 
+    @Test
+    void emptyEffectivePoolDoesNotAwardTheLastDisabledReward() {
+        var none = List.of(new TestReward("disabled", 0), new TestReward("negative", -3),
+                new TestReward("invalid", Double.NaN));
+        org.junit.jupiter.api.Assertions.assertNull(RewardProbability.select(none, new FixedRandom(0)));
+        var only = new TestReward("only", 1);
+        assertEquals(only, RewardProbability.select(List.of(only, none.get(0)), new FixedRandom(1)));
+    }
+
     private static final class FixedRandom extends Random {
         private final double value;
 

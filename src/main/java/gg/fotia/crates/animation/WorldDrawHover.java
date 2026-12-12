@@ -20,7 +20,25 @@ import java.util.Map;
 
 /** 物品共享，说明仅向瞄准它的观看者发送。提示不加入场景的公共实体列表。 */
 final class WorldDrawHover {
-    private record Target(ItemDisplay item, WorldPrizeLore.Panel panel, WorldPrizeLore.Panel narrow) {}
+    private static final class Target {
+        final ItemDisplay item;
+        final WorldPrizeLore lore;
+        Transformation pose;
+        private WorldPrizeLore.Panel normal, narrow;
+
+        Target(ItemDisplay item, WorldPrizeLore lore) {
+            this.item = item;
+            this.lore = lore;
+        }
+
+        // 只有实际瞄准奖品时才计算文字尺寸和换行，窄版同样按需生成。
+        WorldPrizeLore.Panel panel(boolean multiple, double room) {
+            if (normal == null) normal = lore.panel(multiple, 200);
+            if (room >= 2 * normal.halfWidth()) return normal;
+            if (narrow == null) narrow = lore.panel(multiple, 76);
+            return narrow;
+        }
+    }
     private record Visible(TextDisplay display, WorldPrizeLore.Panel panel, double offset, double scale) {}
     private final FotiaCrates plugin;
     private final Location center;
@@ -38,8 +56,7 @@ final class WorldDrawHover {
     void track(ItemDisplay item, WorldPrizeLore lore, boolean multiple) {
         // 无说明的物品也参与命中，避免误选后方奖品。
         this.multiple = multiple;
-        targets.add(lore == null ? new Target(item, null, null)
-                : new Target(item, lore.panel(multiple, 200), lore.panel(multiple, 76)));
+        targets.add(new Target(item, lore));
         hasLore |= lore != null;
     }
 
@@ -51,7 +68,7 @@ final class WorldDrawHover {
             return true;
         });
         // 每件物品只读取一次当前变换，包含并发移位、浮动和揭晓缩放。
-        var poses = targets.stream().map(t -> t.item().getTransformation()).toList();
+        for (Target target : targets) target.pose = target.item.getTransformation();
         audience.forEach((viewer, facing) -> {
             if (!viewer.isOnline() || viewer.getWorld() != center.getWorld() || facing == null) {
                 hide(viewer);
@@ -65,8 +82,8 @@ final class WorldDrawHover {
             double nearest = Double.POSITIVE_INFINITY, edge = Double.NEGATIVE_INFINITY;
             Target hit = null;
             Vector anchor = null;
-            for (int i = 0; i < poses.size(); i++) {
-                var pose = poses.get(i);
+            for (Target target : targets) {
+                var pose = target.pose;
                 var p = pose.getTranslation();
                 Vector point = facing.offset(p.x, p.y, -p.z);
                 double radius = Math.max(.17, pose.getScale().x * .46);
@@ -79,11 +96,11 @@ final class WorldDrawHover {
                 double distance = hitDistance(point, ray, radius);
                 if (distance < nearest) {
                     nearest = distance;
-                    hit = targets.get(i);
+                    hit = target;
                     anchor = point;
                 }
             }
-            if (hit == null || hit.panel() == null || center.getWorld().rayTraceBlocks(
+            if (hit == null || hit.lore == null || center.getWorld().rayTraceBlocks(
                     eye, ray, nearest, FluidCollisionMode.NEVER, true) != null) {
                 hide(viewer);
                 return;
@@ -92,7 +109,7 @@ final class WorldDrawHover {
             double forward = anchor.dot(ray);
             double left = edge * forward + .10;
             double room = Math.max(.5, forward * 1.06 - left);
-            var panel = room < 2 * hit.panel().halfWidth() ? hit.narrow() : hit.panel();
+            var panel = hit.panel(multiple, room);
             double fit = Math.max(.68, Math.min(1, room / Math.max(.01, 2 * panel.halfWidth())));
             double depth = multiple ? .75 : 1;
             double offset = left - right.dot(anchor);

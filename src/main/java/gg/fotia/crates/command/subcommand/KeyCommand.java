@@ -247,16 +247,20 @@ public class KeyCommand extends AbstractSubCommand {
             keyType = args[4].equalsIgnoreCase("physical") ? KeyType.PHYSICAL : KeyType.VIRTUAL;
         }
 
-        if (keyType == KeyType.PHYSICAL) {
-            plugin.getKeyManager().removePhysicalKeys(target, keyId, amount);
-        } else {
-            if (!ensureVirtualDataReady(sender, target)) {
-                return;
-            }
-            if (!plugin.getKeyManager().removeVirtualKeys(target.getUniqueId(), keyId, amount)) {
+        var manager = plugin.getKeyManager();
+        boolean physical = keyType == KeyType.PHYSICAL;
+        if (!physical && !ensureVirtualDataReady(sender, target)) return;
+        boolean removed = physical ? manager.removePhysicalKeys(target, keyId, amount)
+                : manager.removeVirtualKeys(target.getUniqueId(), keyId, amount);
+        if (!removed) {
+            int available = physical ? manager.getPhysicalKeys(target, keyId) : manager.getVirtualKeys(target.getUniqueId(), keyId);
+            if (available < amount) {
+                sendMessage(sender, "key-take-insufficient", LanguageManager.placeholders("player", target.getName(),
+                        "available", Integer.toString(available), "key", key.getName()));
+            } else {
                 sendMessage(sender, "player-data-loading");
-                return;
             }
+            return;
         }
 
         plugin.getLanguageManager().send(target, "key-removed",

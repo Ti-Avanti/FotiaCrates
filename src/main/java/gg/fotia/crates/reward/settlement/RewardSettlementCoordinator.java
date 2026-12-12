@@ -2,6 +2,7 @@ package gg.fotia.crates.reward.settlement;
 
 import gg.fotia.crates.FotiaCrates;
 import gg.fotia.crates.crate.RewardResult;
+import gg.fotia.crates.reward.RewardCommands;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
@@ -82,7 +83,8 @@ public final class RewardSettlementCoordinator {
                     award.accept(current, result);
                     acknowledgements.add(id);
                 } catch (RuntimeException exception) {
-                    boolean retry = plugin.getConfigManager().shouldRetryPendingRewardDeliveryErrors();
+                    boolean retry = !(exception instanceof RewardCommands.UncertainDelivery)
+                            && plugin.getConfigManager().shouldRetryPendingRewardDeliveryErrors();
                     if (retry) releases.add(id);
                     plugin.getLogger().severe("Reward delivery failed for " + playerId + ", operation " + id
                             + (retry ? "; moved to pending delivery: " : "; snapshot locked for review: ")

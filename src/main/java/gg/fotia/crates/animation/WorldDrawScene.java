@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 final class WorldDrawScene {
     private final FotiaCrates plugin;
     private final Player owner;
-    private final double rangeSquared;
+    private final int range;
     private final Location center;
     private final Location block;
     private final String playerLabel;
@@ -40,14 +40,14 @@ final class WorldDrawScene {
         block = settings.shared() && !preview && source != null ? source.toBlockLocation() : null;
         playerLabel = settings.showName() ? settings.nameFormat().replace("{player}",
                 gg.fotia.basictool.bridge.PaperNickBridge.name("FotiaCrates", owner)) : "";
-        rangeSquared = Math.pow(settings.range(), 2);
+        range = settings.range();
         center = WorldAnimationSupport.resolveOrigin(owner, source).add(0, settings.height(), 0);
         var initial = WorldDrawFacing.towards(center, owner.getEyeLocation());
         if (block != null) initial = plugin.getAnimationManager().layout().join(block, this, initial, settings.spacing());
         plane.settle();
         center.setYaw(initial.yaw());
         center.setPitch(initial.pitch());
-        audience = new WorldDrawAudience(plugin, center, initial, settings.followViewer());
+        audience = new WorldDrawAudience(plugin, center, initial, settings.followViewer(), owner);
         hover = settings.result().hoverLore() ? new WorldDrawHover(plugin, center, audience) : null;
         refresh();
     }
@@ -70,17 +70,13 @@ final class WorldDrawScene {
 
     boolean valid() {
         return owner.isOnline() && owner.getWorld().equals(center.getWorld())
-                && owner.getLocation().distanceSquared(center) <= rangeSquared
+                && owner.getLocation().distanceSquared(center) <= (double) range * range
                 && center.getWorld().isChunkLoaded(center.getBlockX() >> 4, center.getBlockZ() >> 4);
     }
 
     private void refresh() {
-        Set<Player> nearby = new HashSet<>();
-        if (block != null) {
-            for (Player p : center.getWorld().getPlayers()) {
-                if (p.getLocation().distanceSquared(center) <= rangeSquared) nearby.add(p);
-            }
-        } else nearby.add(owner);
+        Set<Player> nearby = block == null ? Set.of(owner)
+                : plugin.getAnimationManager().layout().nearby(block, center, range);
         audience.refresh(nearby, displays);
     }
 
@@ -88,7 +84,7 @@ final class WorldDrawScene {
         return center.clone().add(facing.offset(plane.x() + x, plane.y() + y, depth));
     }
 
-    private <T extends Display> T spawn(Class<T> type, Consumer<T> init) {
+    private <T extends Display> T spawn(Class<T> type, boolean detail, Consumer<T> init) {
         T d = center.getWorld().spawn(center, type, entity -> {
             entity.setPersistent(false);
             entity.setVisibleByDefault(false);
@@ -101,12 +97,12 @@ final class WorldDrawScene {
             init.accept(entity);
         });
         displays.add(d);
-        audience.show(d);
+        audience.show(d, detail);
         return d;
     }
 
     ItemDisplay item(ItemStack item) {
-        return spawn(ItemDisplay.class, d -> {
+        return spawn(ItemDisplay.class, false, d -> {
             d.setItemStack(item);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
             plane.item(d, 0, 0, 0, .001, 0, true);
@@ -114,20 +110,20 @@ final class WorldDrawScene {
     }
 
     TextDisplay text(String text, double x, double y, double depth, double size) {
-        return label(MessageUtil.parse(text), true, new Transformation(
+        return label(MessageUtil.parse(text), true, false, new Transformation(
                 new Vector3f((float) x, (float) y, (float) -depth), new Quaternionf(),
                 new Vector3f((float) size), new Quaternionf()));
     }
 
-    TextDisplay marker(Component text, boolean shadow) {
-        TextDisplay display = label(text, shadow, new Transformation(new Vector3f(), new Quaternionf(),
+    TextDisplay marker(Component text, boolean shadow, boolean detail) {
+        TextDisplay display = label(text, shadow, detail, new Transformation(new Vector3f(), new Quaternionf(),
                 new Vector3f(.001f), new Quaternionf()));
         markers.add(display);
         return display;
     }
 
-    private TextDisplay label(Component text, boolean shadow, Transformation pose) {
-        return spawn(TextDisplay.class, d -> {
+    private TextDisplay label(Component text, boolean shadow, boolean detail, Transformation pose) {
+        return spawn(TextDisplay.class, detail, d -> {
             d.text(text);
             d.setShadowed(shadow);
             d.setBackgroundColor(Color.fromARGB(0));

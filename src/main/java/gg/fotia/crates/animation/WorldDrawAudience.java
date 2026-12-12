@@ -22,29 +22,49 @@ final class WorldDrawAudience {
     private final Location center;
     private final WorldDrawFacing initial;
     private final boolean follow;
+    private final Player owner;
+    private final double detailRangeSquared;
+    private final Set<Display> details = new HashSet<>();
+    private final Set<Player> reduced = new HashSet<>();
     private final WorldDrawRotations rotations;
     private final Set<Player> viewers = new HashSet<>();
     private final Map<UUID, WorldDrawFacing> angles = new ConcurrentHashMap<>();
     private final Map<Player, Set<Integer>> pending = new HashMap<>();
 
-    WorldDrawAudience(FotiaCrates plugin, Location center, WorldDrawFacing initial, boolean follow) {
+    WorldDrawAudience(FotiaCrates plugin, Location center, WorldDrawFacing initial, boolean follow, Player owner) {
         this.plugin = plugin;
         this.center = center;
         this.initial = initial;
         this.follow = follow;
+        this.owner = owner;
+        int range = plugin.getConfigManager().getWorldDrawDetailDistance();
+        detailRangeSquared = (double) range * range;
         rotations = plugin.getAnimationManager().rotations();
     }
 
     void refresh(Set<Player> nearby, Collection<Display> displays) {
         viewers.removeIf(player -> {
-            if (nearby.contains(player)) return false;
+            if (nearby.contains(player) && player.isOnline() && player.getWorld() == center.getWorld()) return false;
+            reduced.remove(player);
             angles.remove(player.getUniqueId());
             pending.remove(player);
             if (player.isOnline()) displays.forEach(d -> player.hideEntity(plugin, d));
             return true;
         });
         for (Player player : nearby) {
-            if (!viewers.add(player)) continue;
+            if (!player.isOnline() || player.getWorld() != center.getWorld()) continue;
+            boolean far = detailRangeSquared > 0 && !player.equals(owner)
+                    && player.getLocation().distanceSquared(center) > detailRangeSquared;
+            boolean changed = far ? reduced.add(player) : reduced.remove(player);
+            if (!viewers.add(player)) {
+                if (changed) {
+                    for (Display detail : details) {
+                        if (far) player.hideEntity(plugin, detail);
+                        else show(player, detail);
+                    }
+                }
+                continue;
+            }
             angles.put(player.getUniqueId(), follow ? WorldDrawFacing.towards(center, player.getEyeLocation()) : initial);
             for (Display display : displays) show(player, display);
         }
@@ -66,17 +86,20 @@ final class WorldDrawAudience {
             if (!changed && added == null) continue;
             if (changed) angles.put(player.getUniqueId(), current);
             for (Display display : displays) {
+                if (reduced.contains(player) && details.contains(display)) continue;
                 if (changed || added.contains(display.getEntityId())) rotate(player, display, current);
             }
         }
     }
 
-    void show(Display display) {
+    void show(Display display, boolean detail) {
+        if (detail) details.add(display);
         if (follow) rotations.track(display.getEntityId(), this);
         viewers.forEach(player -> show(player, display));
     }
 
     private void show(Player player, Display display) {
+        if (reduced.contains(player) && details.contains(display)) return;
         player.showEntity(plugin, display);
         // 有些服务端在本刻末才建立跟踪，不能只依赖 showEntity 后立即发送的旋转。
         syncAfterSpawn(player, display.getEntityId());
@@ -90,6 +113,7 @@ final class WorldDrawAudience {
     }
 
     void remove(Display display) {
+        details.remove(display);
         if (follow) rotations.forget(display.getEntityId());
         display.remove();
     }

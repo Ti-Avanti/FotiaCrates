@@ -9,6 +9,7 @@ import gg.fotia.crates.lang.LanguageManager;
 import gg.fotia.crates.particle.ParticleStage;
 import gg.fotia.crates.pity.PityResetPolicy;
 import gg.fotia.crates.reward.Reward;
+import gg.fotia.crates.reward.RewardCommands;
 import gg.fotia.crates.reward.settlement.OpenRewardJournal;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -89,7 +90,7 @@ public class CrateOpenService {
             return OpenAttempt.failure(OpenFailureReason.PLAYER_DATA_PENDING);
         }
 
-        if (!plugin.getCrateManager().areRewardItemsAvailable(crate)) {
+        if (batchSnapshot == null && !plugin.getCrateManager().areRewardItemsAvailable(crate)) {
             return OpenAttempt.failure(OpenFailureReason.REWARD_ITEM_UNAVAILABLE);
         }
 
@@ -100,8 +101,12 @@ public class CrateOpenService {
             return OpenAttempt.failure(OpenFailureReason.NO_AVAILABLE_REWARD);
         }
 
+        if (!RewardCommands.available(player, resolvedReward.rewardResult().getActualReward())) {
+            return OpenAttempt.failure(OpenFailureReason.REWARD_COMMAND_UNAVAILABLE);
+        }
+
         List<String> physicalKeys = List.of();
-        if (price == null) {
+        if (price == null && batchSnapshot == null) {
             KeyManager.ConsumedKey key = plugin.getKeyManager().consumeKeyForCrateDetailed(player, crate.getId(), KeyType.ALL);
             if (key == null) return OpenAttempt.failure(OpenFailureReason.NO_KEY);
             if (key.physical()) physicalKeys = List.of(key.keyId());
@@ -130,11 +135,16 @@ public class CrateOpenService {
     }
 
     public void commitOpen(Player player, OpenAttempt openAttempt, Runnable onSuccess, Runnable onFailure) {
-        commitOpen(player, openAttempt, null, onSuccess, onFailure);
+        commitOpen(player, openAttempt, null, 0, onSuccess, onFailure);
     }
 
-    void commitOpen(Player player, OpenAttempt openAttempt, CratePayment.Quote confirmed,
-                    Runnable onSuccess, Runnable onFailure) {
+    void commitBatch(Player player, OpenAttempt attempt, CratePayment.Quote confirmed,
+                     Runnable onSuccess, Runnable onFailure) {
+        commitOpen(player, attempt, confirmed, attempt.rewardsToCommit().size(), onSuccess, onFailure);
+    }
+
+    private void commitOpen(Player player, OpenAttempt openAttempt, CratePayment.Quote confirmed,
+                            int unchargedKeys, Runnable onSuccess, Runnable onFailure) {
         if (!openAttempt.isSuccess()) {
             onFailure.run();
             return;
@@ -171,10 +181,11 @@ public class CrateOpenService {
         }
         // 连抽提前结束时，按已确认的支付顺序只结算实际发出的抽数。
         int paidDraws = confirmed == null ? 0 : confirmed.paidDrawsFor(awarded);
-        int keyDraws = confirmed == null ? 0 : awarded - paidDraws;
+        int keyDraws = confirmed == null ? unchargedKeys : awarded - paidDraws;
         if (!takeKeys(player, openAttempt.crateId(), keyDraws, physicalKeys)) {
             restore.run();
-            plugin.getLanguageManager().send(player, "payment-quote-changed");
+            if (price == null) sendMissingKeys(player, plugin.getCrateManager().getCrate(openAttempt.crateId()), keyDraws);
+            else plugin.getLanguageManager().send(player, "payment-quote-changed");
             onFailure.run();
             return;
         }
@@ -206,16 +217,27 @@ public class CrateOpenService {
             pending.thenAccept(debit -> {
                 if (debit.failure() == null) debit.refund(plugin, id, price, paidDraws);
             });
-            restore.run();
-            onFailure.run();
+            try {
+                restore.run();
+            } finally {
+                onFailure.run();
+            }
         };
         if (!data.beginPayment(id, cancel)) { cancel.run(); return; }
         var scheduler = plugin.getServer().getScheduler();
+        var timeout = scheduler.runTaskLater(plugin, () -> data.finishPayment(id, cancel, () -> {
+            cancel.run();
+            Player current = plugin.getServer().getPlayer(id);
+            if (current != null) plugin.getLanguageManager().send(current, "payment-timeout");
+        }), plugin.getConfigManager().getPointsTimeoutTicks());
         CratePayment.chargePoints(plugin, id, amount).whenComplete((paid, error) -> {
             var debit = error == null ? paid : CratePayment.Debit.failed("payment-failed");
             pending.complete(debit);
             try {
-                scheduler.runTask(plugin, () -> data.finishPayment(id, () -> settle.accept(debit)));
+                scheduler.runTask(plugin, () -> {
+                    timeout.cancel();
+                    data.finishPayment(id, cancel, () -> settle.accept(debit));
+                });
             } catch (org.bukkit.plugin.IllegalPluginAccessException disabled) {
                 // shutdown 统一取消未提交的抽取。
             }
@@ -224,12 +246,7 @@ public class CrateOpenService {
 
     private boolean takeKeys(Player player, String crateId, int count, List<String> physicalKeys) {
         try {
-            for (int i = 0; i < count; i++) {
-                var key = plugin.getKeyManager().consumeKeyForCrateDetailed(player, crateId, KeyType.ALL);
-                if (key == null) return false;
-                if (key.physical()) physicalKeys.add(key.keyId());
-            }
-            return true;
+            return plugin.getKeyManager().takeForCrate(player, crateId, count, physicalKeys);
         } catch (RuntimeException exception) {
             plugin.getLogger().log(java.util.logging.Level.WARNING, "Could not take keys for crate " + crateId, exception);
             return false;
@@ -271,6 +288,10 @@ public class CrateOpenService {
         }
         if (reason == OpenFailureReason.PLAYER_DATA_PENDING) {
             plugin.getLanguageManager().send(player, "player-data-loading");
+            return;
+        }
+        if (reason == OpenFailureReason.REWARD_COMMAND_UNAVAILABLE) {
+            plugin.getLanguageManager().send(player, "reward-command-unavailable");
             return;
         }
         if (reason == OpenFailureReason.REWARD_ITEM_UNAVAILABLE) {
@@ -496,6 +517,7 @@ public class CrateOpenService {
         MENU_CHANGED,
         NO_AVAILABLE_REWARD,
         REWARD_ITEM_UNAVAILABLE,
+        REWARD_COMMAND_UNAVAILABLE,
         PLAYER_DATA_PENDING
     }
 

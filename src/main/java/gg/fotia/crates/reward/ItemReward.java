@@ -1,7 +1,5 @@
 package gg.fotia.crates.reward;
 
-import gg.fotia.crates.FotiaCrates;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -62,17 +60,7 @@ public class ItemReward extends AbstractReward {
 
     @Override
     public void give(Player player) {
-        FotiaCrates.getInstance().getRewardItemDeliveryService().deliver(player, getRewardItems());
-
-        for (String command : commands) {
-            if (command == null || command.isBlank()) {
-                continue;
-            }
-
-            String parsed = command.replace("%player%", player.getName())
-                    .replace("{player}", player.getName());
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), parsed);
-        }
+        RewardCommands.deliver(player, commands, getRewardItems(), false);
     }
 
     private List<ItemStack> getRewardItems() {

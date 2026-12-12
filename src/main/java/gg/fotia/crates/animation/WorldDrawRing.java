@@ -32,7 +32,7 @@ final class WorldDrawRing {
             palette[i] = dash(TextColor.lerp(i / (float) (LEVELS - 1), base, light));
         }
         locked = config.rarityColor() ? dash(TextColor.color(prize.asRGB())) : palette[0];
-        for (int i = 0; i < SEGMENTS; i++) dashes[i] = scene.marker(palette[0], false);
+        for (int i = 0; i < SEGMENTS; i++) dashes[i] = scene.marker(palette[0], false, true);
     }
 
     private static TextColor color(String hex, int fallback) {

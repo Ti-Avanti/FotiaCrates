@@ -19,6 +19,14 @@ public final class RewardPreviewLoreFormatter {
                                       Reward reward,
                                       List<? extends Reward> rewards,
                                       String rarityDisplayName) {
+        return render(config, displayMode, reward, RewardProbability.totalWeight(rewards), rarityDisplayName);
+    }
+
+    public static List<String> render(RewardPreviewDisplayConfig config,
+                                      PreviewChanceDisplayMode displayMode,
+                                      Reward reward,
+                                      double totalWeight,
+                                      String rarityDisplayName) {
         RewardPreviewDisplayConfig resolvedConfig = config != null
                 ? config
                 : RewardPreviewDisplayConfig.defaults();
@@ -32,7 +40,7 @@ public final class RewardPreviewLoreFormatter {
         placeholders.put("{reward_type}", reward.getType().name());
         placeholders.put("{rarity}", rarityDisplayName != null ? rarityDisplayName : reward.getRarity());
         placeholders.put("{rarity_id}", reward.getRarity());
-        placeholders.put("{probability}", RewardProbability.format(RewardProbability.percentage(reward, rewards)));
+        placeholders.put("{probability}", RewardProbability.format(RewardProbability.percentage(reward, totalWeight)));
         placeholders.put("{weight}", RewardProbability.formatWeight(reward.getChance()));
 
         String chanceTemplate = switch (resolvedMode) {

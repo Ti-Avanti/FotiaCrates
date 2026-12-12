@@ -39,6 +39,7 @@ public class Crate {
     private final double hologramHeight;
     private final List<String> hologramLines;
     private final List<Reward> rewards;
+    private final double totalRewardWeight;
     private final boolean previewEnabled;
     private final PreviewChanceDisplayMode previewChanceDisplayMode;
     private final PreviewSortMode previewSortMode;
@@ -156,7 +157,8 @@ public class Crate {
         this.physicalAnimationHeight = physicalAnimationHeight;
         this.hologramHeight = hologramHeight;
         this.hologramLines = hologramLines != null ? hologramLines : new ArrayList<>();
-        this.rewards = rewards != null ? rewards : new ArrayList<>();
+        this.rewards = rewards != null ? List.copyOf(rewards) : List.of();
+        this.totalRewardWeight = RewardProbability.totalWeight(this.rewards);
         this.previewEnabled = previewEnabled;
         this.previewChanceDisplayMode = previewChanceDisplayMode != null
                 ? previewChanceDisplayMode
@@ -606,6 +608,7 @@ public class Crate {
     public double getPhysicalAnimationHeight() { return physicalAnimationHeight; }
     public double getHologramHeight() { return hologramHeight; }
     public List<String> getHologramLines() { return new ArrayList<>(hologramLines); }
+    public double getTotalRewardWeight() { return totalRewardWeight; }
     public List<Reward> getRewards() { return new ArrayList<>(rewards); }
     public boolean isPreviewEnabled() { return previewEnabled; }
     public boolean isShowChance() { return previewChanceDisplayMode != PreviewChanceDisplayMode.HIDDEN; }

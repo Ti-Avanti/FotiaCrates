@@ -270,8 +270,9 @@ public final class AsyncPlayerDataManager {
         return true;
     }
 
-    public boolean finishPayment(UUID playerId, Runnable finish) {
-        if (awaitingPayment.remove(playerId) == null) return false;
+    public boolean finishPayment(UUID playerId, Runnable order, Runnable finish) {
+        // 同一玩家超时后可以立即再抽，旧回执只能结束自己的订单。
+        if (!awaitingPayment.remove(playerId, order)) return false;
         committingPlayers.remove(playerId);
         try { finish.run(); }
         finally { if (!committingPlayers.contains(playerId)) finishFlushOrUnload(playerId); }

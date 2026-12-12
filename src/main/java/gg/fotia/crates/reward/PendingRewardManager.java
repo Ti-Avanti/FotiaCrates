@@ -379,7 +379,8 @@ public class PendingRewardManager {
                 claimedIds.add(pending.id());
                 claimedCount++;
             } catch (RuntimeException exception) {
-                if (plugin.getConfigManager().shouldRetryPendingRewardDeliveryErrors()) {
+                if (!(exception instanceof RewardCommands.UncertainDelivery)
+                        && plugin.getConfigManager().shouldRetryPendingRewardDeliveryErrors()) {
                     retryIds.add(pending.id());
                     plugin.getLogger().warning("Failed to give pending reward " + pending.rewardId()
                             + " to " + playerUuid + "; reward row " + pending.id()

@@ -152,7 +152,7 @@ public final class RarityProbabilityEditor {
                 itemValues.put("reward_id", reward.getId());
                 itemValues.put("old_weight", RewardProbability.formatWeight(reward.getChance()));
                 itemValues.put("new_weight", plan == null ? "-" : RewardProbability.formatWeight(plan.weights().get(reward.getId())));
-                itemValues.put("old_probability", RewardProbability.format(RewardProbability.percentage(reward, draft.crate().getRewards())));
+                itemValues.put("old_probability", RewardProbability.format(RewardProbability.percentage(reward, draft.crate().getTotalRewardWeight())));
                 itemValues.put("new_probability", plan == null ? "-" : RewardProbability.format(plan.weights().get(reward.getId())));
             }
             inventory.setItem(slots.get(i), RarityProbabilityView.item(template, itemValues));
