@@ -9,6 +9,7 @@ import gg.fotia.crates.reward.config.RewardItemParser;
 import gg.fotia.crates.animation.AnimationTemplate;
 import gg.fotia.crates.animation.AnimationType;
 import gg.fotia.crates.animation.WorldDrawSettings;
+import gg.fotia.crates.modelengine.ModelEffects;
 import gg.fotia.crates.config.CrateConfigurationStore;
 import gg.fotia.crates.particle.CrateParticleEffect;
 import gg.fotia.crates.particle.ParticleCompat;
@@ -208,7 +209,7 @@ public class CrateManager {
         String modelEngineId = getModelString(config, modelBasePath, legacyBasePath, "model-id", "");
         String modelEngineIdleAnimation = getModelString(config, modelBasePath, legacyBasePath, "idle-animation", "idle");
         String modelEngineOpenAnimation = getModelString(config, modelBasePath, legacyBasePath, "open-animation", "open");
-        int modelEngineOpenDelay = getModelInt(config, modelBasePath, legacyBasePath, "open-delay", 20);
+        int modelEngineOpenDelay = getModelInt(config, modelBasePath, legacyBasePath, "open-delay", "bettermodel".equalsIgnoreCase(modelProvider) ? -1 : 20);
         int modelEngineViewRange = getModelInt(config, modelBasePath, legacyBasePath, "view-range", 48);
 
         boolean previewEnabled = config.getBoolean("preview.enabled", true);
@@ -240,10 +241,10 @@ public class CrateManager {
         Map<ParticleStage, CrateParticleEffect> particleEffects = CrateParticleEffect.loadAll(
                 config.getConfigurationSection("particles"), legacyParticleName, particleCount);
 
-        Sound spinSound = Sound.valueOf(config.getString("sounds.spin.sound", "BLOCK_NOTE_BLOCK_PLING"));
+        Sound spinSound = vanillaSound(config.getString("sounds.spin.sound", "BLOCK_NOTE_BLOCK_PLING"));
         float spinVolume = (float) config.getDouble("sounds.spin.volume", 1.0);
         float spinPitch = (float) config.getDouble("sounds.spin.pitch", 1.0);
-        Sound winSound = Sound.valueOf(config.getString("sounds.win.sound", "ENTITY_PLAYER_LEVELUP"));
+        Sound winSound = vanillaSound(config.getString("sounds.win.sound", "ENTITY_PLAYER_LEVELUP"));
         float winVolume = (float) config.getDouble("sounds.win.volume", 1.0);
         float winPitch = (float) config.getDouble("sounds.win.pitch", 1.0);
 
@@ -319,8 +320,13 @@ public class CrateManager {
                 winSound, winVolume, winPitch,
                 pityEnabled, pityTiers, resetPityOnEarlyQualifyingReward,
                 multiOpenEnabled, multiOpenMax, multiOpenAnimationEnabled,
-                uniqueDrawSettings, permission, CrateOpenPrices.read(config), CraftEngineSettings.read(config), WorldDrawSettings.read(config),
+                uniqueDrawSettings, permission, CrateOpenPrices.read(config), CraftEngineSettings.read(config), WorldDrawSettings.read(config), ModelEffects.read(config),
                 plugin.getConfigManager().getRarityIds());
+    }
+
+    private static Sound vanillaSound(String name) {
+        try { return Sound.valueOf(name); }
+        catch (IllegalArgumentException invalid) { return null; }
     }
 
     private AnimationType loadAnimationType(YamlConfiguration config, File file) {
@@ -776,6 +782,7 @@ public class CrateManager {
         removeLocationAsync(location, () -> {
             plugin.getCraftEngine().close(location);
             if (placed.getTarget() == null) plugin.getModelEngineManager().removeCrateModel(location);
+            else plugin.getModelEngineManager().detachModel(location);
             plugin.getHologramManager().removeHologram(location);
             if (player.isOnline()) plugin.getLanguageManager().send(player, "crate-removed",
                     LanguageManager.placeholders("crate", crate.getName()));
@@ -925,6 +932,25 @@ public class CrateManager {
             reloadCrate(crateId);
         } catch (java.io.IOException e) {
             plugin.getLogger().severe("Failed to update animation duration: " + e.getMessage());
+        }
+    }
+
+    public boolean updateModelOptions(String crateId, Map<String, Object> options) {
+        if (!crates.containsKey(crateId) || options.isEmpty()) return false;
+        File file = new File(plugin.getDataFolder(), "crates/" + crateId + ".yml");
+        try {
+            var config = configurationStore.read(file);
+            for (var entry : options.entrySet()) {
+                String path = entry.getKey();
+                if (!(path.startsWith("block.model.") || path.startsWith("block.open-state.")
+                        || path.startsWith("sounds.spin.") || path.startsWith("sounds.win."))) return false;
+                config.set(path, entry.getValue());
+            }
+            configurationStore.save(config, file);
+            return reloadCrate(crateId) != null;
+        } catch (java.io.IOException error) {
+            plugin.getLogger().warning("Could not save model settings: " + error.getMessage());
+            return false;
         }
     }
 

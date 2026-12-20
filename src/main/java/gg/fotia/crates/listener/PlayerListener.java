@@ -41,12 +41,14 @@ public class PlayerListener implements Listener {
         if (plugin.getAnimationManager().getAnimation(player) instanceof gg.fotia.crates.animation.WorldDrawAnimation) {
             plugin.getAnimationManager().cancelAnimation(player);
         }
+        plugin.getCratePresentationManager().models().cancelPersonal(player.getUniqueId());
         plugin.getCratePresentationManager().cancelWorldDraw(player.getUniqueId());
     }
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         plugin.getAnimationManager().cancelAnimation(event.getPlayer());
+        plugin.getCratePresentationManager().models().cancelPersonal(event.getPlayer().getUniqueId());
         plugin.getCratePresentationManager().cancel(event.getPlayer().getUniqueId());
         plugin.getGuiManager().cancelInputSession(event.getPlayer());
         plugin.getOpenSessionManager().clearInteraction(event.getPlayer().getUniqueId());

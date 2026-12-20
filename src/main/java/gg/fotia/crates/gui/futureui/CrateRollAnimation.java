@@ -40,7 +40,7 @@ final class CrateRollAnimation implements BatchAnimation {
         boolean done = elapsed >= duration;
         List<Reward> next = frames(session.compact, session.progress);
         if (!done && !next.equals(session.frames)) {
-            if (session.crate.getSpinSound() != null) player.playSound(player.getLocation(), session.crate.getSpinSound(),
+            if (!session.crate.modelEffects().spin().isEmpty()) player.playSound(player.getLocation(), session.crate.modelEffects().spin(),
                     session.crate.getSpinVolume(), session.crate.getSpinPitch());
         }
         session.frames = next;

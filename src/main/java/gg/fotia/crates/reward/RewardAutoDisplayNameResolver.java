@@ -32,7 +32,7 @@ public final class RewardAutoDisplayNameResolver {
 
     static String toConfigName(Component itemName, Material fallbackMaterial) {
         if (itemName != null) {
-            return MINI_MESSAGE.serialize(itemName);
+            return MINI_MESSAGE.serialize(RewardDisplayNamePolicy.forIcon(itemName));
         }
         return RewardAutoDisplayPolicy.fallbackName(fallbackMaterial);
     }

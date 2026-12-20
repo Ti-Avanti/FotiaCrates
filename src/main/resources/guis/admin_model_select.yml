@@ -1,0 +1,37 @@
+title: "<!i><dark_gray>选择  ·  {field}  ·  {page}"
+size: 54
+fill:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+content-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43]
+items:
+  entry:
+    slot: 10
+    material: AMETHYST_SHARD
+    name: "<!i><aqua>{entry}"
+    lore:
+      - "<!i><yellow>点击使用"
+    action: entry
+  back:
+    slot: 45
+    material: ARROW
+    name: "<!i><yellow>返回"
+    action: back
+  prev:
+    slot: 48
+    material: PAPER
+    name: "<!i><aqua>上一页 <white>{page}"
+    action: prev
+  next:
+    slot: 50
+    material: PAPER
+    name: "<!i><aqua>下一页 <white>{page}"
+    action: next
+  manual:
+    slot: 49
+    material: NAME_TAG
+    name: "<!i><green>手动输入"
+    lore:
+      - "<!i><gray>列表来自已读取的外置模型文件"
+    action: manual

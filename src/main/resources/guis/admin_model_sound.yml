@@ -1,0 +1,77 @@
+title: "<!i><dark_gray>{stage}音效  ·  {page}"
+size: 54
+fill:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+content-slots: [19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34]
+items:
+  mode:
+    slot: 10
+    material: COMPARATOR
+    name: "<!i><aqua>声音模式 <white>{mode}"
+    lore:
+      - "<!i><gray>AUTO  优先模型，没有音轨用自定义"
+      - "<!i><gray>MODEL  仅模型   CUSTOM  仅自定义"
+      - "<!i><gray>BOTH  两者一起播放   NONE  静音"
+      - "<!i><yellow>左键下一项，右键上一项"
+    action: mode
+  range:
+    slot: 12
+    material: ENDER_EYE
+    name: "<!i><gold>可听半径 <white>{range} 格"
+    lore:
+      - "<!i><gray>1 至 256 格，私人抽奖只对本人播放"
+    action: range
+  listen:
+    slot: 49
+    material: JUKEBOX
+    name: "<!i><green>试听{stage}音效 <white>{mode}"
+    lore:
+      - "<!i><gray>模型时间轴（前四个声音）"
+      - "<!i><gray>{track0}"
+      - "<!i><gray>{track1}"
+      - "<!i><gray>{track2}"
+      - "<!i><gray>{track3}"
+      - "<!i><yellow>按当前模式和速度试听"
+    action: listen
+  copy:
+    slot: 16
+    material: WRITABLE_BOOK
+    name: "<!i><aqua>复制到另一阶段"
+    lore:
+      - "<!i><gray>覆盖另一阶段的模式、范围和自定义列表"
+      - "<!i><red>Shift + 左键确认覆盖"
+    action: copy
+  entry:
+    slot: 19
+    material: NOTE_BLOCK
+    name: "<!i><aqua>{entry}"
+    lore:
+      - "<!i><gray>音量 / 音调 / 延迟刻数"
+      - "<!i><yellow>左键编辑，右键试听"
+      - "<!i><red>Shift + 右键删除"
+    action: entry
+  back:
+    slot: 45
+    material: ARROW
+    name: "<!i><yellow>返回"
+    action: back
+  prev:
+    slot: 48
+    material: PAPER
+    name: "<!i><aqua>上一页 <white>{page}"
+    action: prev
+  next:
+    slot: 50
+    material: PAPER
+    name: "<!i><aqua>下一页 <white>{page}"
+    action: next
+  add:
+    slot: 14
+    material: EMERALD
+    name: "<!i><green>添加自定义音效"
+    lore:
+      - "<!i><gray>声音 ID 音量 音调 延迟刻数"
+      - "<!i><yellow>使用 CUSTOM 或 BOTH 播放自定义音效"
+    action: add

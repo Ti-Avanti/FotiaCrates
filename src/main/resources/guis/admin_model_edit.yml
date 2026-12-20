@@ -1,0 +1,130 @@
+title: "<!i><dark_gray>模型与开合动画"
+size: 45
+fill:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+items:
+  enabled:
+    slot: 10
+    material: ENDER_CHEST
+    name: "<!i><aqua>BetterModel <white>{enabled}"
+    lore:
+      - "<!i><gray>点击启用 BetterModel 或关闭模型"
+      - "<!i><gray>切换到 BetterModel 会更新模型提供方"
+    action: enabled
+  model-id:
+    slot: 11
+    material: ARMOR_STAND
+    name: "<!i><aqua>模型 <white>{model}"
+    lore:
+      - "<!i><yellow>左键选择 <dark_gray>· <yellow>右键输入"
+    action: model-id
+  idle-animation:
+    slot: 12
+    material: CLOCK
+    name: "<!i><aqua>待机 <white>{idle}"
+    lore:
+      - "<!i><yellow>左键选择 <dark_gray>· <yellow>右键输入"
+    action: idle-animation
+  ce-state:
+    slot: 14
+    material: NOTE_BLOCK
+    name: "<!i><gold>CraftEngine 方块"
+    lore:
+      - "<!i><gray>注册 ID  <white>{ce}"
+      - "<!i><gray>状态  <white>{property}"
+      - "<!i><gray>点击设置属性、开值、关值和时长"
+      - "<!i><gray>静态方块可清空属性，保留菜单交互"
+    action: ce-state
+  attach-to-craftengine:
+    slot: 15
+    material: TRIPWIRE_HOOK
+    name: "<!i><gold>挂载 BetterModel <white>{attached}"
+    lore:
+      - "<!i><gray>用于已绑定的 CraftEngine 方块或家具"
+      - "<!i><gray>保留原方块，请避免与已有外观重叠"
+    action: attach-to-craftengine
+  hold-open:
+    slot: 16
+    material: LEVER
+    name: "<!i><green>保持打开 <white>{hold}"
+    lore:
+      - "<!i><gray>保持至展示结束后再关箱"
+      - "<!i><gray>普通菜单关掉此项时按 CE 状态时长恢复"
+    action: hold-open
+  open-animation:
+    slot: 19
+    material: CHEST
+    name: "<!i><green>开箱 <white>{open}"
+    lore:
+      - "<!i><yellow>左键选择 <dark_gray>· <yellow>右键输入"
+    action: open-animation
+  open-delay:
+    slot: 20
+    material: REPEATER
+    name: "<!i><green>抽奖前等待 <white>{open_time}"
+    lore:
+      - "<!i><gray>输入 -1 自动读取模型时长，单位为刻"
+    action: open-delay
+  open-speed:
+    slot: 21
+    material: FEATHER
+    name: "<!i><green>开箱速度 <white>{open_speed}×"
+    lore:
+      - "<!i><gray>0.1 至 5 倍，音效时间同步缩放"
+    action: open-speed
+  close-animation:
+    slot: 23
+    material: TRAPPED_CHEST
+    name: "<!i><gold>关箱 <white>{close}"
+    lore:
+      - "<!i><yellow>左键选择 <dark_gray>· <yellow>右键输入"
+    action: close-animation
+  close-duration:
+    slot: 24
+    material: REPEATER
+    name: "<!i><gold>关箱时长 <white>{close_time}"
+    lore:
+      - "<!i><gray>输入 -1 自动读取模型时长，单位为刻"
+    action: close-duration
+  close-speed:
+    slot: 25
+    material: FEATHER
+    name: "<!i><gold>关箱速度 <white>{close_speed}×"
+    lore:
+      - "<!i><gray>0.1 至 5 倍，音效时间同步缩放"
+    action: close-speed
+  close-mode:
+    slot: 31
+    material: COMPARATOR
+    name: "<!i><yellow>关箱模式 <white>{close_mode}"
+    lore:
+      - "<!i><gray>AUTO  自动匹配，缺少动作时淡回待机"
+      - "<!i><gray>CUSTOM  使用指定动作"
+      - "<!i><gray>DISABLED  直接恢复待机，声音独立"
+      - "<!i><yellow>左键下一项，右键上一项"
+    action: close-mode
+  back:
+    slot: 36
+    material: ARROW
+    name: "<!i><yellow>返回"
+    action: back
+  sounds:
+    slot: 38
+    material: JUKEBOX
+    name: "<!i><light_purple>分阶段音效"
+    lore:
+      - "<!i><gray>模型声音、自定义声音、滚动和中奖提示"
+    action: sounds
+  preview:
+    slot: 40
+    material: SPYGLASS
+    name: "<!i><green>预览完整开合"
+    lore:
+      - "<!i><gray>模型  <white>{model}"
+      - "<!i><green>开箱  <white>{open}  <gray>{open_time}"
+      - "<!i><gold>关箱  <white>{close}  <gray>{close_time}"
+      - "<!i><gray>在前方生成仅自己可见的临时模型"
+      - "<!i><gray>不消耗钥匙，不发奖"
+    action: preview

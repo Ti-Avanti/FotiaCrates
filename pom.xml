@@ -4,7 +4,7 @@
 
     <groupId>gg.fotia</groupId>
     <artifactId>FotiaCrates</artifactId>
-    <version>1.1.27</version>
+    <version>1.1.28</version>
     <packaging>jar</packaging>
 
     <name>FotiaCrates</name>
@@ -57,6 +57,10 @@
     </repositories>
 
     <dependencies>
+        <dependency>
+            <groupId>com.google.code.gson</groupId><artifactId>gson</artifactId><version>2.11.0</version>
+            <scope>provided</scope>
+        </dependency>
         <dependency>
             <groupId>org.black_ixx</groupId>
             <artifactId>playerpoints</artifactId>
@@ -178,8 +182,17 @@
                 <artifactId>maven-jar-plugin</artifactId>
                 <version>3.4.2</version>
                 <configuration>
+                    <!-- 仅发布插件代码和配置。外置宝箱模型、贴图、声音及生成的资源包不进入 JAR。 -->
+                    <includes>
+                        <include>**/*.class</include>
+                        <include>**/*.yml</include>
+                    </includes>
                     <excludes>
                         <exclude>kr/toxicity/model/api/**</exclude>
+                        <exclude>models/**</exclude>
+                        <exclude>assets/**</exclude>
+                        <exclude>resourcepack/**</exclude>
+                        <exclude>模型/**</exclude>
                     </excludes>
                 </configuration>
             </plugin>
@@ -193,6 +206,9 @@
             <resource>
                 <directory>src/main/resources</directory>
                 <filtering>true</filtering>
+                <includes>
+                    <include>**/*.yml</include>
+                </includes>
             </resource>
         </resources>
     </build>

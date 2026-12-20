@@ -23,6 +23,26 @@ class RewardAutoDisplayNameResolverTest {
     }
 
     @Test
+    void vanillaNamesStayTranslatedAndUprightWhenCopiedToCustomNames() {
+        assertUpright("item.minecraft.diamond", Material.DIAMOND);
+        assertUpright("block.minecraft.cobblestone", Material.COBBLESTONE);
+    }
+
+    private static void assertUpright(String key, Material material) {
+        Component original = Component.translatable(key);
+        String saved = RewardAutoDisplayNameResolver.toConfigName(original, material);
+        assertEquals(original.decoration(TextDecoration.ITALIC, false), MiniMessage.miniMessage().deserialize(saved));
+    }
+
+    @Test
+    void preservesExplicitItalicsOnTranslatedNames() {
+        Component named = Component.translatable("item.minecraft.diamond")
+                .color(NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, true);
+        String saved = RewardAutoDisplayNameResolver.toConfigName(named, Material.DIAMOND);
+        assertEquals(named, MiniMessage.miniMessage().deserialize(saved));
+    }
+
+    @Test
     void onlyEnablesItemNameLookupOnSupportedMinecraftVersions() {
         assertEquals(false, RewardAutoDisplayNameResolver.supportsItemName("1.20.4"));
         assertEquals(true, RewardAutoDisplayNameResolver.supportsItemName("1.20.5"));

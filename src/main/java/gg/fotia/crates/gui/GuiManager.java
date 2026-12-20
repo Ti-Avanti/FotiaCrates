@@ -18,6 +18,7 @@ import gg.fotia.crates.particle.ParticleEffectMode;
 import gg.fotia.crates.particle.ParticleStage;
 import gg.fotia.crates.particle.ParticleTarget;
 import gg.fotia.crates.reward.Reward;
+import gg.fotia.crates.reward.RewardDisplayNamePolicy;
 import gg.fotia.crates.reward.RewardItemSource;
 import gg.fotia.crates.reward.RewardProbability;
 import gg.fotia.crates.util.ItemBuilder;
@@ -65,6 +66,9 @@ public class GuiManager {
     private final GuiConfigManager configManager;
     private final RarityProbabilityEditor rarityProbabilityEditor;
     private final GuiRenderSupport renderer;
+    private final ModelEditor modelEditor;
+
+    public ModelEditor modelEditor() { return modelEditor; }
     private final KeyEditorGui keyEditorGui;
     private final OptionalCrateMenus futureMenus;
     // 异步聊天线程会读取（GuiListener.onPlayerChat），必须用并发 Map
@@ -74,6 +78,7 @@ public class GuiManager {
         this.plugin = plugin;
         this.configManager = new GuiConfigManager(plugin);
         this.renderer = new GuiRenderSupport(plugin, configManager);
+        this.modelEditor = new ModelEditor(plugin, configManager, renderer);
         this.keyEditorGui = new KeyEditorGui(plugin, configManager, renderer);
         this.rarityProbabilityEditor = new RarityProbabilityEditor(plugin);
         this.futureMenus = new OptionalCrateMenus(plugin);
@@ -1141,7 +1146,7 @@ public class GuiManager {
         }
 
         ItemBuilder icon = obtainedIcon == null ? new ItemBuilder(item) : new ItemBuilder(obtainedIcon.material())
-                .name(reward.getDisplayName())
+                .name(RewardDisplayNamePolicy.forIcon(MessageUtil.parse(reward.getDisplayName())))
                 .customModelData(obtainedIcon.customModelData())
                 .itemModel(obtainedIcon.itemModel());
         return icon.loreComponents(lore).build();
@@ -1230,7 +1235,7 @@ public class GuiManager {
         lore.add("<!i><gray>时间: <!i><white>" + time);
 
         return new ItemBuilder(displayItem)
-                .name(rewardName)
+                .name(RewardDisplayNamePolicy.forIcon(MessageUtil.parse(rewardName)))
                 .lore(lore)
                 .build();
     }
@@ -1269,7 +1274,7 @@ public class GuiManager {
 
     public void cancelInputSession(Player player, boolean returnToEditor) {
         InputSession session = inputSessions.remove(player.getUniqueId());
-        if (returnToEditor && session != null && "rarity_probability".equals(session.getType())) {
+        if (returnToEditor && session != null && ("rarity_probability".equals(session.getType()) || "model_editor".equals(session.getType()))) {
             session.getCallback().onInput(player, "cancel", session.getData());
         }
     }
@@ -2821,8 +2826,7 @@ public class GuiManager {
      * 打开音效编辑界面
      */
     public void openSoundEditGui(Player player, Crate crate) {
-        // 简化版本，暂时只显示提示
-        plugin.getLanguageManager().send(player, "admin-feature-coming-soon");
+        modelEditor.sounds(player, crate);
     }
 
     /**

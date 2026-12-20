@@ -184,7 +184,8 @@ public class ModelEngineManager {
         if (!isProviderModelHealthy(crate, blockLoc)) {
             removeAllProviderModels(blockLoc, false);
             modelIdentities.remove(positionOf(blockLoc));
-            if (blockLoc.getBlock().getType() == Material.BARRIER) {
+            var placed = plugin.getCrateManager().getLocationAt(blockLoc);
+            if ((placed == null || placed.getTarget() == null) && blockLoc.getBlock().getType() == Material.BARRIER) {
                 blockLoc.getBlock().setType(crate.getBlockMaterial());
             }
             return false;
@@ -207,7 +208,7 @@ public class ModelEngineManager {
         if (previousLocations != null) {
             for (CrateLocation previous : previousLocations) {
                 ModelPosition previousPosition = ModelPosition.of(previous);
-                if (previous.getTarget() != null || currentPositions.contains(previousPosition)) {
+                if (currentPositions.contains(previousPosition)) {
                     continue;
                 }
                 staleModelPositions.add(previousPosition);
@@ -216,7 +217,8 @@ public class ModelEngineManager {
                         Math.floorDiv(previous.getZ(), 16))) {
                     continue;
                 }
-                removeCrateModel(previous.toLocation(world));
+                if (previous.getTarget() != null) detachModel(previous.toLocation(world));
+                else removeCrateModel(previous.toLocation(world));
                 staleModelPositions.remove(previousPosition);
             }
         }
@@ -261,7 +263,6 @@ public class ModelEngineManager {
             return;
         }
         for (CrateLocation crateLocation : locations) {
-            if (crateLocation.getTarget() != null) continue;
             ModelPosition position = ModelPosition.of(crateLocation);
             World world = plugin.getServer().getWorld(crateLocation.getWorld());
             if (world == null || !world.isChunkLoaded(Math.floorDiv(crateLocation.getX(), 16),
@@ -269,7 +270,8 @@ public class ModelEngineManager {
                 staleModelPositions.add(position);
                 continue;
             }
-            removeCrateModel(crateLocation.toLocation(world));
+            if (crateLocation.getTarget() != null) detachModel(crateLocation.toLocation(world));
+            else removeCrateModel(crateLocation.toLocation(world));
             staleModelPositions.remove(position);
         }
     }
@@ -305,6 +307,8 @@ public class ModelEngineManager {
         if (!plugin.getCustomBlockSupport().isReady()) return;
         if (crateLocation.getTarget() != null) {
             plugin.getCraftEngine().restore(location, crateLocation.getTarget(), crate.getCraftEngine());
+            if (!usesCustomBlock(crate, location)) ensureCrateModel(crate, location, crateLocation.getYaw());
+            else if (modelIdentities.containsKey(positionOf(location))) detachModel(location);
             return;
         }
         if (usesCustomBlock(crate, location)) {
@@ -381,9 +385,44 @@ public class ModelEngineManager {
         ensureCrateModel(crate, location, yaw);
     }
 
+    public void detachModel(Location location) {
+        Location block = location.getBlock().getLocation();
+        removeAllProviderModels(block, false);
+        modelIdentities.remove(positionOf(block));
+    }
+
+    ModelActor privateActor(Crate crate, Location location, Player player, ModelTrackLibrary tracks) {
+        if (!crate.isBetterModelEnabled() || !isBetterModelAvailable()) return null;
+        return betterModelManager.privateActor(crate, location, player, resolveSavedYaw(location), tracks);
+    }
+
+    int betterModelTicks(String model, String clip) {
+        if (!isBetterModelAvailable()) return -1;
+        try { return betterModelManager.duration(model, clip); }
+        catch (RuntimeException | LinkageError unavailable) { return -1; }
+    }
+
+    public Set<String> betterModelEntries(String model) {
+        if (!isBetterModelAvailable()) return Set.of();
+        try {
+            return model == null ? betterModelManager.models() : betterModelManager.animations(model);
+        } catch (RuntimeException | LinkageError unavailable) {
+            return Set.of();
+        }
+    }
+
+    ModelActor actor(Crate crate, Location location, Player preview, ModelTrackLibrary tracks) {
+        if (!crate.isBetterModelEnabled() || !isBetterModelAvailable()) return null;
+        return betterModelManager.actor(crate, location, preview, tracks.name(crate, true), tracks.duration(crate, true));
+    }
+
     private boolean usesCustomBlock(Crate crate, Location location) {
         var placed = plugin.getCrateManager().getLocationAt(location);
-        return (placed != null && placed.getTarget() != null) || crate.getCraftEngine().configured()
+        if (placed != null && placed.getTarget() != null) {
+            return !crate.isBetterModelEnabled() || !crate.modelEffects().attachToCraftEngine()
+                    || !plugin.getCrateManager().matchesPlacedCrate(location, placed);
+        }
+        return crate.getCraftEngine().configured()
                 || plugin.getCustomBlockSupport().isCustomBlock(location.getBlock())
                 || plugin.getCustomBlockSupport().isCustomBlockItem(crate.getBlockItemTemplate());
     }

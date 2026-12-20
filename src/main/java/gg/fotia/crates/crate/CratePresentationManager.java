@@ -2,6 +2,7 @@ package gg.fotia.crates.crate;
 
 import gg.fotia.crates.FotiaCrates;
 import gg.fotia.crates.particle.ParticleStage;
+import gg.fotia.crates.modelengine.ModelPlayback;
 import gg.fotia.crates.reward.Reward;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -15,11 +16,15 @@ import java.util.UUID;
 /** Owns both the model delay and GUI animation completion, including disconnects. */
 public final class CratePresentationManager {
     private final FotiaCrates plugin;
+    private final ModelPlayback models;
+
+    public ModelPlayback models() { return models; }
     private final Map<UUID, Presentation> active = new HashMap<>();
     private final Map<Location, Integer> publicDraws = new HashMap<>();
 
     public CratePresentationManager(FotiaCrates plugin) {
         this.plugin = plugin;
+        models = new ModelPlayback(plugin);
     }
 
     public void play(UUID playerId, Crate crate, List<Reward> rewards, Location location,
@@ -36,33 +41,29 @@ public final class CratePresentationManager {
             if (!crate.isWorldDraw()) plugin.getParticleManager().playStage(ParticleStage.OPEN, player, crate, location);
             if (placedCrate && location != null && crate.isWorldDraw() && !crate.getWorldDraw().shared()) {
                 presentation.privateView = true;
+                presentation.personal = models.begin(crate, location, player, true);
                 plugin.getHologramManager().hideForDraw(playerId, location);
-                presentation.startAnimation(rewards, animate);
+                presentation.startAfter(rewards, animate, presentation.personal.delay());
                 return;
             }
             if (placedCrate && location != null) {
-                if (crate.isWorldDraw()) {
-                    presentation.sharedBlock = location.toBlockLocation();
-                    if (publicDraws.merge(presentation.sharedBlock, 1, Integer::sum) > 1) {
-                        presentation.startAnimation(rewards, animate);
-                        return;
-                    }
+                presentation.sharedBlock = location.toBlockLocation();
+                if (publicDraws.merge(presentation.sharedBlock, 1, Integer::sum) > 1) {
+                    presentation.startAnimation(rewards, animate);
+                    return;
+                }
+                if (crate.isWorldDraw() || crate.modelEffects().hold()) {
                     plugin.getCraftEngine().openUntilClosed(location, crate.getCraftEngine());
-                    setLid(location, true);
                 } else {
                     plugin.getCraftEngine().open(location, crate.getCraftEngine());
                 }
-                presentation.hidden = true;
+                if (crate.isWorldDraw()) setLid(location, true);
                 plugin.getHologramManager().hideHologram(location);
-                if (crate.isModelEnabled() && plugin.getModelEngineManager().ensureCrateModel(crate, location)) {
-                    plugin.getModelEngineManager().playOpenAnimation(crate, location, player);
-                    presentation.delay = plugin.getServer().getScheduler().runTaskLater(plugin,
-                            () -> presentation.startAnimation(rewards, animate), crate.getModelEngineOpenDelay());
-                    return;
-                }
+                presentation.startAfter(rewards, animate, models.begin(crate, location, player, false).delay());
+                return;
             }
             presentation.startAnimation(rewards, animate);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException | LinkageError exception) {
             plugin.getLogger().warning("Crate presentation failed: " + exception.getMessage());
             presentation.finish();
         }
@@ -103,6 +104,7 @@ public final class CratePresentationManager {
 
     public void cancelAll() {
         List.copyOf(active.values()).forEach(Presentation::finish);
+        models.reset();
     }
 
     private final class Presentation {
@@ -113,7 +115,7 @@ public final class CratePresentationManager {
         private BukkitTask delay;
         private boolean privateView;
         private Location sharedBlock;
-        private boolean hidden;
+        private ModelPlayback.Show personal;
         private boolean completed;
 
         private Presentation(UUID playerId, Crate crate, Location location, Runnable completion) {
@@ -121,6 +123,11 @@ public final class CratePresentationManager {
             this.crate = crate;
             this.location = location;
             this.completion = completion;
+        }
+
+        private void startAfter(List<Reward> rewards, boolean animate, int ticks) {
+            if (ticks <= 0) startAnimation(rewards, animate);
+            else delay = plugin.getServer().getScheduler().runTaskLater(plugin, () -> startAnimation(rewards, animate), ticks);
         }
 
         private void startAnimation(List<Reward> rewards, boolean animate) {
@@ -143,18 +150,15 @@ public final class CratePresentationManager {
             if (delay != null) delay.cancel();
             active.remove(playerId, this);
             try {
+                if (personal != null) personal.finish();
                 if (privateView) plugin.getHologramManager().restoreAfterDraw(playerId, location, crate.getId());
                 if (sharedBlock != null) {
                     Integer remaining = publicDraws.computeIfPresent(sharedBlock, (key, count) -> count > 1 ? count - 1 : null);
                     if (remaining != null) return;
+                    models.finish(location);
                     plugin.getCraftEngine().close(location);
-                    setLid(location, false);
-                }
-                if (hidden || sharedBlock != null) {
+                    if (crate.isWorldDraw()) setLid(location, false);
                     plugin.getHologramManager().showHologram(location, crate.getId());
-                    if (plugin.isEnabled() && crate.isModelEnabled() && plugin.getCrateManager().isLocationSet(location)) {
-                        plugin.getModelEngineManager().playIdleAnimation(crate, location);
-                    }
                 }
             } catch (RuntimeException exception) {
                 plugin.getLogger().warning("Could not restore crate presentation: " + exception.getMessage());

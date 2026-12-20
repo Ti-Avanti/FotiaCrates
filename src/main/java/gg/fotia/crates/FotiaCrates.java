@@ -276,9 +276,10 @@ public class FotiaCrates extends JavaPlugin {
 
     private void applyReload(List<CrateLocation> previousLocations) {
         animationManager.cancelWorldDraws();
-        cratePresentationManager.cancelWorldDraws();
+        cratePresentationManager.cancelAll();
         craftEngine.closeAll();
         configManager.loadConfigs();
+        cratePresentationManager.models().tracks().reload();
         languageManager.reload();
         keyManager.reload();
         crateManager.loadCrates();

@@ -90,7 +90,8 @@ public class BetterModelManager {
             }
 
             removeCrateModelInternal(blockLoc, false);
-            blockLoc.getBlock().setType(Material.BARRIER);
+            var placed = plugin.getCrateManager().getLocationAt(blockLoc);
+            if (placed == null || placed.getTarget() == null) blockLoc.getBlock().setType(Material.BARRIER);
 
             Location spawnLoc = blockLoc.clone().add(0.5, 0, 0.5);
             spawnLoc.setYaw(yaw);
@@ -112,6 +113,67 @@ public class BetterModelManager {
         } catch (Exception e) {
             plugin.getLogger().warning("Failed to spawn BetterModel model: " + e.getMessage());
         }
+    }
+
+    ModelActor actor(Crate crate, Location location, Player preview, String close, int duration) {
+        var renderer = BetterModel.model(crate.getModelEngineId()).orElse(null);
+        if (renderer == null) return null;
+        int fade = crate.modelEffects().closeMode() == ModelEffects.CloseMode.AUTO
+                && !renderer.animations().containsKey(close) ? duration : 0;
+        if (preview == null) {
+            var tracker = resolveTracker(location.getBlock().getLocation(), true);
+            return tracker == null ? null : new BetterModelActor(tracker, crate, false, fade);
+        }
+        var tracker = renderer.create(BukkitAdapter.adapt(location));
+        try {
+            tracker.spawn(BukkitAdapter.adapt(preview));
+            return new BetterModelActor(tracker, crate, true, fade);
+        } catch (RuntimeException | LinkageError error) {
+            tracker.close();
+            throw error;
+        }
+    }
+
+    ModelActor privateActor(Crate crate, Location location, Player player, float yaw, ModelTrackLibrary tracks) {
+        var shared = resolveTracker(location.getBlock().getLocation(), true);
+        var viewer = BukkitAdapter.adapt(player);
+        if (shared == null || !shared.hide(viewer)) return null;
+        Location center = location.toBlockLocation().add(.5, 0, .5);
+        center.setYaw(yaw);
+        ModelActor local = null;
+        try {
+            local = actor(crate, center, player, tracks.name(crate, true), tracks.duration(crate, true));
+            if (local == null) return null;
+            ModelActor model = local;
+            return new ModelActor() {
+                public boolean play(String clip, float speed, boolean hold) { return model.play(clip, speed, hold); }
+                public void idle() { model.idle(); }
+                public void close() {
+                    try { model.close(); }
+                    finally { shared.show(viewer); }
+                }
+            };
+        } finally {
+            if (local == null) shared.show(viewer);
+        }
+    }
+
+    Set<String> models() {
+        Set<String> ids = new HashSet<>();
+        for (var model : BetterModel.models()) ids.add(model.name());
+        return ids;
+    }
+
+    int duration(String model, String clip) {
+        var renderer = BetterModel.model(model).orElse(null);
+        if (renderer == null) return -1;
+        var animation = renderer.animations().get(clip);
+        return animation == null ? -1 : Math.min(1200, Math.round(animation.length() * 20));
+    }
+
+    Set<String> animations(String id) {
+        var renderer = BetterModel.model(id).orElse(null);
+        return renderer == null ? Set.of() : renderer.animations().keySet();
     }
 
     public void removeCrateModel(Location location) {

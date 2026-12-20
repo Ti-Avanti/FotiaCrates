@@ -32,6 +32,10 @@ public class GuiConfigManager {
             "history.yml",
             "admin.yml",
             "admin_crate_edit.yml",
+            "admin_model_edit.yml",
+            "admin_model_sounds.yml",
+            "admin_model_sound.yml",
+            "admin_model_select.yml",
             "admin_keys.yml",
             "admin_key_edit.yml",
             "admin_crate_select.yml",
@@ -84,6 +88,7 @@ public class GuiConfigManager {
         }
         migrateRewardEditGui(guisFolder);
         migrateFeatureGuiConfigs(guisFolder);
+        installModelShortcut(guisFolder);
         prepareAnimationTemplateFiles(guisFolder);
 
         File[] files = guisFolder.listFiles((dir, name) -> name.endsWith(".yml"));
@@ -450,6 +455,33 @@ public class GuiConfigManager {
             plugin.getLogger().info("Migrated GUI config: admin_reward_edit");
         } catch (IOException e) {
             plugin.getLogger().warning("Failed to migrate admin_reward_edit GUI config: " + e.getMessage());
+        }
+    }
+
+    private void installModelShortcut(File folder) {
+        File file = new File(folder, "admin_crate_edit.yml");
+        if (!file.exists()) return;
+        var config = YamlConfiguration.loadConfiguration(file);
+        if (config.getValues(true).containsValue("edit_model")) return;
+        List<String> layout = config.getStringList("layout");
+        if (layout.isEmpty() || config.contains("icons.Z")) return;
+        boolean particleFallback = !config.getValues(true).containsValue("edit_particles");
+        try (var stream = plugin.getResource("guis/admin_crate_edit.yml")) {
+            if (stream == null) return;
+            var defaults = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+            for (int row : new int[]{0, layout.size() - 1}) {
+                String line = layout.get(row);
+                for (int col = 0; col < line.length(); col++) {
+                    if (line.charAt(col) != '#' || (particleFallback && row == 0 && col == 3)) continue;
+                    layout.set(row, line.substring(0, col) + "Z" + line.substring(col + 1));
+                    config.set("layout", layout);
+                    config.set("icons.Z", defaults.getConfigurationSection("icons.Z"));
+                    saveMigratedGui(file, config, "admin_crate_edit");
+                    return;
+                }
+            }
+        } catch (IOException error) {
+            plugin.getLogger().warning("Could not install model editor: " + error.getMessage());
         }
     }
 

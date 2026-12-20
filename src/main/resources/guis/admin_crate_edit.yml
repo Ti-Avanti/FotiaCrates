@@ -10,7 +10,7 @@ title: "<!i><dark_gray>编辑: {crate}"
 # 'C' = 内容槽位（奖励列表）
 # 其他字符 = 自定义图标
 layout:
-  - 'BAP#IURMX'
+  - 'BAPZIURMX'
   - '#CCCCCCC#'
   - '#CCCCCCC#'
   - '#CCCCCCC#'
@@ -66,12 +66,21 @@ icons:
         - '<!i><yellow>时长: {animation_duration}秒'
     action: edit_animation
 
+  'Z':
+    display:
+      material: ender_chest
+      name: '<!i><aqua>模型与开合动画'
+      lore:
+        - '<!i><gray>BetterModel 动作、速度、预览'
+        - '<!i><gray>CraftEngine 方块状态与模型挂载'
+    action: edit_model
+
   'S':
     display:
       material: note_block
       name: '<!i><light_purple>音效设置'
       lore:
-        - '<!i><gray>编辑开箱音效'
+        - '<!i><gray>开箱、关箱、滚动与中奖音效'
         - ''
         - '<!i><yellow>左键点击编辑'
     action: edit_sounds

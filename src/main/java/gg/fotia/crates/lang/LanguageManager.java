@@ -69,7 +69,7 @@ public class LanguageManager {
                     if (messages != null) {
                         for (String key : messages.getKeys(false)) {
                             String path = "messages." + key;
-                            if ((key.startsWith("rarity-probability-") || key.startsWith("reward-delivery-") || key.startsWith("model-fotiamodel-")
+                            if ((key.startsWith("rarity-probability-") || key.startsWith("reward-delivery-") || key.startsWith("model-fotiamodel-") || key.startsWith("model-editor-")
                                     || key.equals("configuration-save-busy") || key.equals("crate-location-save-failed")
                                     || key.equals("payment-timeout") || key.equals("key-take-insufficient")
                                     || key.equals("reward-command-unavailable") || key.equals("reload-locations-failed")

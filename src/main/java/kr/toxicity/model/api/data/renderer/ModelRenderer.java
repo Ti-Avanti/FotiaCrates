@@ -9,6 +9,10 @@ import kr.toxicity.model.api.tracker.TrackerModifier;
  */
 public final class ModelRenderer {
 
+    public native kr.toxicity.model.api.tracker.DummyTracker create(kr.toxicity.model.api.platform.PlatformLocation location);
+    public native java.util.Map<String, kr.toxicity.model.api.data.blueprint.BlueprintAnimation> animations();
+    public native String name();
+
     public EntityTracker create(PlatformEntity entity, TrackerModifier modifier) {
         throw new UnsupportedOperationException("compile-time stub");
     }

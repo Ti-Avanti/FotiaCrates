@@ -1,5 +1,13 @@
 # FotiaCrates 主配置文件
 
+model-sounds:
+  # 异步读取 FotiaCrates/models 和 BetterModel/models 下的外置 .bbmodel 动作、时长和声音关键帧。
+  enabled: true
+  # 将关键帧引用的相对路径 OGG 导出到 FotiaCrates/model-sounds.zip。
+  # 将此文件和 BetterModel/build.zip 加到 CraftEngine 的 resource-pack.merge-external-zip-files 中。
+  # 更换模型后先重载 FotiaCrates，等待索引完成，再重新生成并分发资源包。
+  export-pack: true
+
 compatibility:
   # 按 EnchantmentSlots 的规则显示奖励附魔槽，并在背包合并物品前应用其槽位设置。
   enchantment-slots: true

@@ -58,7 +58,8 @@ public class CrateOpenService {
 
     boolean reserveWorldDraw(Player player, Crate crate, org.bukkit.Location source) {
         if (source == null || !crate.isWorldDraw()) return true;
-        if (plugin.getOpenSessionManager().reserve(player.getUniqueId(), source.getWorld().getUID(),
+        if (!(crate.getWorldDraw().exclusive() && plugin.getCratePresentationManager().models().closing(source))
+                && plugin.getOpenSessionManager().reserve(player.getUniqueId(), source.getWorld().getUID(),
                 source.getBlockX(), source.getBlockY(), source.getBlockZ(), crate.getWorldDraw().exclusive())) return true;
         plugin.getLanguageManager().send(player, "world-draw-busy");
         return false;
@@ -373,8 +374,8 @@ public class CrateOpenService {
 
         if (playPresentation && !crate.isWorldDraw()) {
             plugin.getParticleManager().playStage(ParticleStage.REWARD, player, crate, crateLocation);
-            if (crate.getWinSound() != null) {
-                player.playSound(player.getLocation(), crate.getWinSound(),
+            if (!crate.modelEffects().win().isEmpty()) {
+                player.playSound(player.getLocation(), crate.modelEffects().win(),
                         crate.getWinVolume(), crate.getWinPitch());
             }
         }

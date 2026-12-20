@@ -295,22 +295,22 @@ public final class CardRevealAnimation implements BatchAnimation, InteractiveAni
     }
 
     private void playSpinSound() {
-        if (crate.getSpinSound() != null) {
-            player.playSound(player.getLocation(), crate.getSpinSound(),
+        if (!crate.modelEffects().spin().isEmpty()) {
+            player.playSound(player.getLocation(), crate.modelEffects().spin(),
                     crate.getSpinVolume(), crate.getSpinPitch());
         }
     }
 
     private void playRevealSound(int rewardIndex) {
-        if (crate.getSpinSound() != null) {
-            player.playSound(player.getLocation(), crate.getSpinSound(), crate.getSpinVolume(),
+        if (!crate.modelEffects().spin().isEmpty()) {
+            player.playSound(player.getLocation(), crate.modelEffects().spin(), crate.getSpinVolume(),
                     Math.min(2.0f, crate.getSpinPitch() + rewardIndex * 0.04f));
         }
     }
 
     private void playWinSound() {
-        if (crate.getWinSound() != null) {
-            player.playSound(player.getLocation(), crate.getWinSound(),
+        if (!crate.modelEffects().win().isEmpty()) {
+            player.playSound(player.getLocation(), crate.modelEffects().win(),
                     crate.getWinVolume(), crate.getWinPitch());
         }
     }

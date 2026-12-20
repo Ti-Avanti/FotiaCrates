@@ -1,6 +1,9 @@
 package gg.fotia.crates.reward;
 
 import gg.fotia.crates.util.ItemBuilder;
+import gg.fotia.crates.util.MessageUtil;
+import net.kyori.adventure.text.Component;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.ItemStack;
 
 public abstract class AbstractReward implements Reward {
@@ -38,13 +41,22 @@ public abstract class AbstractReward implements Reward {
         this.rarity = rarity;
         this.chance = chance;
         this.broadcast = broadcast;
-        this.displayItem = displayItem;
+        this.displayItem = autoDisplayName ? normalizeSavedIcon(displayItem) : displayItem;
         this.permissionCheckEnabled = permissionCheckEnabled;
         this.checkPermission = checkPermission;
         this.permissionAction = permissionAction != null ? permissionAction : PermissionAction.SKIP;
         this.alternativeRewardId = alternativeRewardId;
         this.autoDisplayIcon = autoDisplayIcon;
         this.autoDisplayName = autoDisplayName;
+    }
+
+    // 旧版已将翻译名写入图标。只在加载时修正显示副本，避免改到同一份发奖物品。
+    private static ItemStack normalizeSavedIcon(ItemStack icon) {
+        if (icon == null || !icon.hasItemMeta()) return icon;
+        ItemMeta meta = icon.getItemMeta();
+        Component name = meta == null ? null : meta.displayName();
+        Component corrected = RewardDisplayNamePolicy.forIcon(name);
+        return corrected == name ? icon : new ItemBuilder(icon).name(corrected).build();
     }
 
     @Override
@@ -64,9 +76,9 @@ public abstract class AbstractReward implements Reward {
 
     @Override
     public ItemStack getDisplayItem() {
-        ItemStack item = displayItem.clone();
         String manualName = RewardDisplayNamePolicy.manualOverride(displayName, autoDisplayName);
-        return manualName == null ? item : new ItemBuilder(item).name(manualName).build();
+        return manualName == null ? displayItem.clone() : new ItemBuilder(displayItem)
+                .name(RewardDisplayNamePolicy.forIcon(MessageUtil.parse(manualName))).build();
     }
 
     @Override

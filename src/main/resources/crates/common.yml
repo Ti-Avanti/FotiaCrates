@@ -28,7 +28,7 @@ block:
   # 可选开盖效果。普通方块和家具留空即可，右键仍会打开抽奖菜单。
   # 仅当 CraftEngine 方块已有开合状态时填写属性名（如 open）。
   # 非整方块模型若遮掉地面，请在 CraftEngine 中选用不遮挡相邻面的外观状态并重新生成资源包。
-  # 开启时切换到 open 值，经过 ticks 刻切回 closed 值。其他属性（如朝向）保持原值。
+  # 公开世界抽奖保持至展示结束；普通菜单 hold-open 关闭时经过 ticks 刻恢复。其他属性保持原值。
   open-state:
     property: ""
     open: "true"
@@ -55,9 +55,34 @@ block:
     idle-animation: "idle"
     # 开启动画（模型中定义的动画名称）
     open-animation: "open"
-    # 开启动画延迟（tick，20tick=1秒）
-    # 播放开启动画后等待多久开始滚动抽奖
-    open-delay: 20
+    # BetterModel 支持 -1 自动读取动作时长。手填刻数均按原速计算，20 刻为 1 秒。
+    open-delay: -1
+    # AUTO 自动匹配关箱动作，没有动作时淡回待机；CUSTOM 指定名称；DISABLED 直接待机。
+    close-mode: AUTO
+    close-animation: "close"
+    close-duration: -1
+    # 保持打开至抽奖展示结束，播放速度为 0.1 到 5 倍。
+    hold-open: true
+    open-speed: 1.0
+    close-speed: 1.0
+    # 仅在使用 CraftEngine 底座并需要叠加 BetterModel 时开启，不替换原方块。
+    attach-to-craftengine: false
+    sounds:
+      # 留空自动匹配。CraftEngine 静态方块也可指定外置声音模型，不需要启用骨骼模型。
+      model-id: ""
+      # AUTO 有模型音轨时优先使用，否则播放自定义列表；MODEL 仅模型；CUSTOM 仅自定义；
+      # BOTH 同时播放；NONE 静音。range 为附近玩家可听半径，delay 为原速下的延迟刻数。
+      open:
+        mode: AUTO
+        range: 24
+        effects: []
+        # 示例：将上一行改为 effects: 并添加下面的列表项
+        #   - {sound: "minecraft:block.chest.open", volume: 1.0, pitch: 1.0, delay: 0}
+      close:
+        mode: AUTO
+        range: 24
+        effects: []
+        #   - {sound: "my_pack:crate.close", volume: 1.0, pitch: 1.0, delay: 2}
     # 模型可视距离（方块），减小可降低性能损耗
     view-range: 48
 

@@ -182,8 +182,8 @@ public class RouletteAnimation implements Animation {
 
         shiftItems(rewards, random, finalReward, placeForFinal);
 
-        if (crate.getSpinSound() != null) {
-            player.playSound(player.getLocation(), crate.getSpinSound(),
+        if (!crate.modelEffects().spin().isEmpty()) {
+            player.playSound(player.getLocation(), crate.modelEffects().spin(),
                     crate.getSpinVolume(), crate.getSpinPitch());
         }
 

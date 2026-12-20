@@ -285,6 +285,7 @@ public class GuiListener implements Listener {
             return;
         }
 
+        if (plugin.getGuiManager().modelEditor().click(player, holder, event)) return;
         WorldDrawMenu worldMenu = holder.getData("edit_world_draw");
         if (worldMenu != null) {
             handleWorldDrawEdit(event, player, crate.getId(), worldMenu);
@@ -1170,9 +1171,8 @@ public class GuiListener implements Listener {
             case "edit_animation" -> {
                 plugin.getGuiManager().openAnimationSelectGui(player, crate);
             }
-            case "edit_sounds" -> {
-                plugin.getLanguageManager().send(player, "admin-feature-coming-soon");
-            }
+            case "edit_sounds" -> plugin.getGuiManager().openSoundEditGui(player, crate);
+            case "edit_model" -> plugin.getGuiManager().modelEditor().open(player, crate);
             case "edit_particles" -> {
                 plugin.getGuiManager().openParticleEditGui(player, crate);
             }

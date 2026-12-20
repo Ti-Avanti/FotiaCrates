@@ -235,8 +235,8 @@ public class PhysicalAnimation implements Animation {
                 }
 
                 // 播放滚动音效
-                if (crate.getSpinSound() != null) {
-                    player.playSound(centerLoc, crate.getSpinSound(),
+                if (!crate.modelEffects().spin().isEmpty()) {
+                    player.playSound(centerLoc, crate.modelEffects().spin(),
                             crate.getSpinVolume() * 0.3f, crate.getSpinPitch());
                 }
             }

@@ -11,6 +11,9 @@ public final class BukkitAdapter {
     private BukkitAdapter() {
     }
 
+    public static native kr.toxicity.model.api.platform.PlatformLocation adapt(org.bukkit.Location location);
+    public static native kr.toxicity.model.api.platform.PlatformPlayer adapt(org.bukkit.entity.Player player);
+
     public static PlatformEntity adapt(Entity entity) {
         throw new UnsupportedOperationException("compile-time stub");
     }

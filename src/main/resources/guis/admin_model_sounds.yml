@@ -1,0 +1,62 @@
+title: "<!i><dark_gray>宝箱音效"
+size: 45
+fill:
+  enabled: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "
+items:
+  open:
+    slot: 11
+    material: CHEST
+    name: "<!i><green>开箱音效 <white>{open_mode}"
+    lore:
+      - "<!i><gray>模型音轨  <white>{open_count} 个声音"
+      - "<!i><yellow>编辑、试听或关闭"
+    action: open
+  sounds_model-id:
+    slot: 13
+    material: MUSIC_DISC_13
+    name: "<!i><aqua>声音来源 <white>{source}"
+    lore:
+      - "<!i><gray>AUTO  跟随模型或 CraftEngine 方块 ID"
+      - "<!i><gray>也可以单独指定声音模型，输入 - 恢复自动"
+      - "<!i><yellow>左键选择 <dark_gray>· <yellow>右键输入"
+    action: sounds.model-id
+  close:
+    slot: 15
+    material: TRAPPED_CHEST
+    name: "<!i><gold>关箱音效 <white>{close_sound_mode}"
+    lore:
+      - "<!i><gray>模型音轨  <white>{close_count} 个声音"
+      - "<!i><yellow>编辑、试听或关闭"
+    action: close
+  spin:
+    slot: 29
+    material: NOTE_BLOCK
+    name: "<!i><aqua>滚动音效"
+    lore:
+      - "<!i><gray>{spin}"
+      - "<!i><yellow>点击设置声音、音量、音调"
+    action: spin
+  win:
+    slot: 33
+    material: FIREWORK_ROCKET
+    name: "<!i><gold>中奖音效"
+    lore:
+      - "<!i><gray>{win}"
+      - "<!i><yellow>点击设置声音、音量、音调"
+    action: win
+  back:
+    slot: 36
+    material: ARROW
+    name: "<!i><yellow>返回"
+    action: back
+  preview:
+    slot: 40
+    material: SPYGLASS
+    name: "<!i><green>预览 BetterModel 开合与声音"
+    lore:
+      - "<!i><green>开箱  <white>{open_mode}  <gray>模型声音 × {open_count}"
+      - "<!i><gold>关箱  <white>{close_sound_mode}  <gray>模型声音 × {close_count}"
+      - "<!i><gray>点击对应的箱子可设置独立音效"
+    action: preview

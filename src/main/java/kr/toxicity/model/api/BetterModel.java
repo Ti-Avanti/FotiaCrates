@@ -18,6 +18,8 @@ public final class BetterModel {
         throw new UnsupportedOperationException("compile-time stub");
     }
 
+    public static native java.util.Collection<ModelRenderer> models();
+
     public static Optional<ModelRenderer> model(String name) {
         throw new UnsupportedOperationException("compile-time stub");
     }

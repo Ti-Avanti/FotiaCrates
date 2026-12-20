@@ -136,8 +136,8 @@ public final class MeteorJudgmentAnimation implements Animation {
     private void spawnFlight(Crate crate, MeteorFlight flight) {
         flight.display = WorldAnimationSupport.spawnPrivateItem(
                 plugin, player, offset(flight.start), flight.item, flight.winner ? 0.7f : 0.48f);
-        if (crate.getSpinSound() != null) {
-            player.playSound(player.getLocation(), crate.getSpinSound(),
+        if (!crate.modelEffects().spin().isEmpty()) {
+            player.playSound(player.getLocation(), crate.modelEffects().spin(),
                     crate.getSpinVolume(), Math.min(2.0f,
                             crate.getSpinPitch() + flight.startTick * 0.006f));
         }
@@ -157,8 +157,8 @@ public final class MeteorJudgmentAnimation implements Animation {
         flight.display.setItemStack(finalReward.getDisplayItem());
         WorldAnimationSupport.transform(flight.display, 1.0f, 0.0f);
         spawnWinnerImpact(impact);
-        if (crate.getWinSound() != null) {
-            player.playSound(player.getLocation(), crate.getWinSound(),
+        if (!crate.modelEffects().win().isEmpty()) {
+            player.playSound(player.getLocation(), crate.modelEffects().win(),
                     crate.getWinVolume(), crate.getWinPitch());
         }
     }

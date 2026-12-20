@@ -174,8 +174,8 @@ public final class VoidRiftAnimation implements Animation {
         running = false;
         cancelTask(animationTask);
         animationTask = null;
-        if (crate.getWinSound() != null) {
-            player.playSound(player.getLocation(), crate.getWinSound(),
+        if (!crate.modelEffects().win().isEmpty()) {
+            player.playSound(player.getLocation(), crate.modelEffects().win(),
                     crate.getWinVolume(), crate.getWinPitch());
         }
         cleanupTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {

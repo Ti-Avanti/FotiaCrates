@@ -8,6 +8,7 @@ import gg.fotia.crates.particle.ParticleStage;
 import gg.fotia.crates.reward.PermissionAction;
 import gg.fotia.crates.reward.Reward;
 import gg.fotia.crates.reward.RewardProbability;
+import gg.fotia.crates.modelengine.ModelEffects;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -34,6 +35,7 @@ public class Crate {
     private final String modelEngineIdleAnimation;
     private final String modelEngineOpenAnimation;
     private final int modelEngineOpenDelay;
+    private final ModelEffects modelEffects;
     private final int modelEngineViewRange; // 模型可视距离
     private final double physicalAnimationHeight;
     private final double hologramHeight;
@@ -115,7 +117,7 @@ public class Crate {
                 physicalAnimationEnabled, particlesEnabled, particleType, particleCount, particleEffects,
                 spinSound, spinVolume, spinPitch, winSound, winVolume, winPitch, pityEnabled, pityTiers,
                 resetPityOnEarlyQualifyingReward, multiOpenEnabled, multiOpenMax, multiOpenAnimationEnabled,
-                uniqueDrawSettings, permission, CrateOpenPrices.KEYS_ONLY, CraftEngineSettings.NONE, WorldDrawSettings.DEFAULT, rarityOrder);
+                uniqueDrawSettings, permission, CrateOpenPrices.KEYS_ONLY, CraftEngineSettings.NONE, WorldDrawSettings.DEFAULT, null, rarityOrder);
     }
 
     Crate(String id, String name, Material blockMaterial, ItemStack blockItemTemplate,
@@ -137,7 +139,7 @@ public class Crate {
                  boolean pityEnabled, List<PityTier> pityTiers, boolean resetPityOnEarlyQualifyingReward,
                  boolean multiOpenEnabled, int multiOpenMax, boolean multiOpenAnimationEnabled,
                  UniqueDrawSettings uniqueDrawSettings, String permission, CrateOpenPrices openPrices,
-                 CraftEngineSettings craftEngine, WorldDrawSettings worldDraw, List<String> rarityOrder) {
+                 CraftEngineSettings craftEngine, WorldDrawSettings worldDraw, ModelEffects modelEffects, List<String> rarityOrder) {
         this.id = id;
         this.worldDraw = worldDraw;
         this.openPrices = openPrices;
@@ -152,7 +154,8 @@ public class Crate {
         this.modelEngineId = modelEngineId;
         this.modelEngineIdleAnimation = modelEngineIdleAnimation;
         this.modelEngineOpenAnimation = modelEngineOpenAnimation;
-        this.modelEngineOpenDelay = modelEngineOpenDelay;
+        this.modelEngineOpenDelay = Math.min(1200, Math.max(-1, modelEngineOpenDelay));
+        this.modelEffects = modelEffects != null ? modelEffects : ModelEffects.read(new org.bukkit.configuration.MemoryConfiguration());
         this.modelEngineViewRange = modelEngineViewRange;
         this.physicalAnimationHeight = physicalAnimationHeight;
         this.hologramHeight = hologramHeight;
@@ -603,6 +606,7 @@ public class Crate {
     public String getModelEngineId() { return modelEngineId; }
     public String getModelEngineIdleAnimation() { return modelEngineIdleAnimation; }
     public String getModelEngineOpenAnimation() { return modelEngineOpenAnimation; }
+    public ModelEffects modelEffects() { return modelEffects; }
     public int getModelEngineOpenDelay() { return modelEngineOpenDelay; }
     public int getModelEngineViewRange() { return modelEngineViewRange; }
     public double getPhysicalAnimationHeight() { return physicalAnimationHeight; }
