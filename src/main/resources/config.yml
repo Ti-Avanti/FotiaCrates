@@ -193,7 +193,7 @@ editor:
     auto-display-from-first-item:
       # 总开关
       enabled: true
-      # 同步奖励图标
+      # 同步第一个奖励物品的图标和数量，不合计其他物品
       apply-icon: true
       # 同步奖励显示名称
       apply-name: true

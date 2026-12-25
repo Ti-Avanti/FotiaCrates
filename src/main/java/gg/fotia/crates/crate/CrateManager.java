@@ -423,6 +423,15 @@ public class CrateManager {
         };
     }
 
+    private ItemStack restoreAutoIconAmount(ConfigurationSection section, ItemStack icon,
+                                            ItemStack item, List<ItemStack> extraItems) {
+        if (!plugin.getConfigManager().isRewardAutoDisplayFromFirstItemEnabled()
+                || !plugin.getConfigManager().isRewardAutoDisplayIconFromFirstItem()) {
+            return icon;
+        }
+        return RewardAutoDisplayPolicy.restoreIconAmount(section, icon, RewardItemSource.first(item, extraItems));
+    }
+
     private ItemStack loadDisplayItem(ConfigurationSection section, String defaultName) {
         // 首先尝试直接获取序列化的ItemStack
         Object displayObj = section.get("display");
@@ -518,6 +527,7 @@ public class CrateManager {
         List<ItemStack> extraItems = loadExtraItems(section);
         List<String> commands = section.getStringList("commands");
 
+        displayItem = restoreAutoIconAmount(section, displayItem, item, extraItems);
         return new ItemReward(id, displayName, rarity, chance, broadcast, displayItem, item, extraItems, commands,
                 permCheckEnabled, checkPermission, permAction, alternativeRewardId, autoDisplayIcon, autoDisplayName);
     }
@@ -530,6 +540,7 @@ public class CrateManager {
         List<String> commands = section.getStringList("commands");
         ItemStack item = loadOptionalRewardItem(section, displayName);
         List<ItemStack> extraItems = loadExtraItems(section);
+        displayItem = restoreAutoIconAmount(section, displayItem, item, extraItems);
         return new CommandReward(id, displayName, rarity, chance, broadcast, displayItem, commands, item, extraItems,
                 permCheckEnabled, checkPermission, permAction, alternativeRewardId, autoDisplayIcon, autoDisplayName);
     }
@@ -2053,9 +2064,7 @@ public class CrateManager {
     }
 
     private void applyAutoDisplayIcon(YamlConfiguration config, String basePath, ItemStack firstItem) {
-        ItemStack displayIcon = firstItem.clone();
-        displayIcon.setAmount(1);
-        config.set(basePath + ".display", displayIcon);
+        config.set(basePath + ".display", firstItem.clone());
         config.set(basePath + ".display-auto.icon", true);
     }
 
